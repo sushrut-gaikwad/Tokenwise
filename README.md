@@ -1,36 +1,75 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# TokenWise
 
-## Getting Started
+> **Status:** Day 1 scaffold. The app is not built yet; every section marked `TODO` will be
+> filled in with real content as the work happens.
 
-First, run the development server:
+TokenWise is a free tool for engineers and founders who pay for LLM APIs. Describe your workload
+(or type it in plain English), and it shows what you spend today, which cheaper models meet your
+quality bar, which pricing levers (caching, batch, routing, committed capacity) you are missing,
+and how much you could save each month and year.
+
+**Live app:** TODO(user): deployed URL
+**Demo video:** TODO(user): link
+
+## Screenshots
+
+TODO(user): add 3+ screenshots once the UI exists.
+
+## Quick start
+
+Requirements: Node.js 20+ and npm.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # then fill in the values (see below)
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Checks:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run lint
+npm run typecheck
+npm test        # TODO: Vitest is not added yet
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Environment variables
 
-## Learn More
+All of these are server-only except `NEXT_PUBLIC_SITE_URL`. Never commit real values.
 
-To learn more about Next.js, take a look at the following resources:
+| Name                      | Purpose                                      |
+| ------------------------- | -------------------------------------------- |
+| `DATABASE_URL`            | Neon PostgreSQL connection string            |
+| `LLM_API_KEY`             | Key for the plain-English intake LLM         |
+| `LLM_DAILY_SPEND_CAP_USD` | Hard daily LLM spend cap (≤ 5)               |
+| `EMAIL_API_KEY`           | Transactional email provider key             |
+| `NEXT_PUBLIC_SITE_URL`    | Public base URL for emails and OG tags       |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Deploy
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+TODO(user): Vercel project setup steps and env var configuration.
 
-## Deploy on Vercel
+## Project structure
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```
+src/
+  app/          Next.js routes, layouts, route handlers, OG images
+  components/   React UI
+  server/       server-only code: DB, LLM intake, email, rate limiting
+  engine/       pure, deterministic cost engine (no React, Next, LLM or I/O)
+  data/         source-cited model pricing and quality tiers
+  domain/       Zod schemas and inferred TypeScript types
+  lib/          small framework-free helpers
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+See `CLAUDE.md` for layer rules and `ARCHITECTURE.md` (TODO) for the full design.
+
+## Decisions
+
+TODO(user): five real trade-offs, each with what was chosen, what was given up and why.
+
+1. TODO
+2. TODO
+3. TODO
+4. TODO
+5. TODO
