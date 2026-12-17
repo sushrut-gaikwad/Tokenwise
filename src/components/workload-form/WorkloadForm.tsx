@@ -1,0 +1,246 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useFieldArray, useForm, type FieldErrors } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { WORKLOAD_LIMITS, type Workload } from "@/domain";
+import {
+  createEmptyForm,
+  createEmptyLine,
+  createWorkloadFormSchema,
+  type WorkloadFormValues,
+  type WorkloadLineFormValues,
+} from "./form-schema";
+import type { ModelOption } from "./model-options";
+import { loadWorkloadDraft, saveWorkloadDraft, type DraftRestoreStatus } from "./storage";
+import { fieldDomId, WorkloadLineFields } from "./WorkloadLineFields";
+
+const SAVE_DEBOUNCE_MS = 300;
+
+const FIELD_LABELS: Record<keyof WorkloadLineFormValues, { label: string; domName: string }> = {
+  label: { label: "Name", domName: "label" },
+  providerId: { label: "Provider", domName: "provider" },
+  modelId: { label: "Model", domName: "model" },
+  requestsPerMonth: { label: "Requests per month", domName: "requests" },
+  avgInputTokens: { label: "Avg input tokens", domName: "input-tokens" },
+  avgOutputTokens: { label: "Avg output tokens", domName: "output-tokens" },
+  taskType: { label: "Task type", domName: "task" },
+  qualityRequirement: { label: "Quality requirement", domName: "quality" },
+  cacheablePrefixPercent: { label: "Repeated prefix", domName: "prefix" },
+  batchablePercent: { label: "Can wait 24 hours", domName: "batch" },
+};
+
+const RESTORE_MESSAGES: Partial<Record<DraftRestoreStatus, string>> = {
+  "restored-with-changes":
+    "We restored your saved workload, but some selections (such as models) are no longer available. Please choose them again.",
+  discarded: "We couldn't read your saved workload, so the form has been reset.",
+};
+
+interface ErrorSummaryItem {
+  href: string;
+  text: string;
+}
+
+function collectErrors(
+  errors: FieldErrors<WorkloadFormValues>,
+  fieldKeys: readonly string[],
+): ErrorSummaryItem[] {
+  const items: ErrorSummaryItem[] = [];
+  errors.lines?.forEach?.((lineErrors, index) => {
+    const fieldKey = fieldKeys[index];
+    if (!lineErrors || fieldKey === undefined) return;
+    for (const [name, meta] of Object.entries(FIELD_LABELS)) {
+      const message = lineErrors[name as keyof WorkloadLineFormValues]?.message;
+      if (message) {
+        items.push({
+          href: `#${fieldDomId(fieldKey, meta.domName)}`,
+          text: `Workload ${index + 1}, ${meta.label}: ${message}`,
+        });
+      }
+    }
+  });
+  const rootMessage = errors.lines?.root?.message ?? errors.lines?.message ?? errors.root?.message;
+  if (rootMessage) items.push({ href: "#workload-form-actions", text: rootMessage });
+  return items;
+}
+
+export interface WorkloadFormProps {
+  /** Models the user can pick. Any catalogue shaped like `ModelOption[]` works. */
+  modelOptions: readonly ModelOption[];
+  /** Called only with a workload that passed full validation against `WorkloadSchema`. */
+  onValidSubmit: (workload: Workload) => void;
+}
+
+/**
+ * Manual workload input. Must be rendered on the client only (it reads localStorage for its
+ * initial values); see `ClientOnlyWorkloadForm`.
+ */
+export function WorkloadForm({ modelOptions, onValidSubmit }: WorkloadFormProps) {
+  const [initial] = useState(() => loadWorkloadDraft(modelOptions));
+  const [restoreMessage, setRestoreMessage] = useState(RESTORE_MESSAGES[initial.status]);
+  const schema = useMemo(() => createWorkloadFormSchema(modelOptions), [modelOptions]);
+  const addButtonRef = useRef<HTMLButtonElement>(null);
+
+  const {
+    control,
+    register,
+    handleSubmit,
+    setValue,
+    getValues,
+    reset,
+    subscribe,
+    formState: { errors, isSubmitted, submitCount },
+  } = useForm<WorkloadFormValues, unknown, Workload>({
+    resolver: zodResolver(schema),
+    defaultValues: initial.values,
+    mode: "onTouched",
+    reValidateMode: "onChange",
+  });
+
+  const { fields, append, remove } = useFieldArray({ control, name: "lines" });
+
+  // Persist every change (debounced). Storage failures are swallowed inside saveWorkloadDraft.
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const unsubscribe = subscribe({
+      formState: { values: true },
+      callback: () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => saveWorkloadDraft(getValues()), SAVE_DEBOUNCE_MS);
+      },
+    });
+    return () => {
+      clearTimeout(timer);
+      unsubscribe();
+    };
+  }, [subscribe, getValues]);
+
+  const errorItems = collectErrors(errors, fields.map((field) => field.id));
+  const canAdd = fields.length < WORKLOAD_LIMITS.maxLines;
+
+  // On invalid submit RHF focuses the first invalid field; the summary is announced via role="alert".
+  const onSubmit = handleSubmit(onValidSubmit);
+
+  return (
+    <form onSubmit={onSubmit} noValidate aria-describedby="workload-form-intro" className="space-y-6">
+      <p id="workload-form-intro" className="text-sm text-zinc-700">
+        Add one workload per distinct use of an LLM. All fields are required unless marked optional.
+        Your entries are saved in this browser only.
+      </p>
+
+      {restoreMessage ? (
+        <div
+          role="status"
+          className="flex items-start justify-between gap-4 rounded-md border border-amber-400 bg-amber-50 p-3 text-sm text-amber-950"
+        >
+          <p>{restoreMessage}</p>
+          <button
+            type="button"
+            onClick={() => setRestoreMessage(undefined)}
+            className="shrink-0 font-medium underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-900"
+          >
+            Dismiss
+          </button>
+        </div>
+      ) : null}
+
+      {modelOptions.length === 0 ? (
+        <div role="alert" className="rounded-md border border-amber-400 bg-amber-50 p-3 text-sm text-amber-950">
+          The model catalogue isn&apos;t available yet, so workloads can&apos;t be submitted.
+        </div>
+      ) : null}
+
+      {submitCount > 0 && errorItems.length > 0 ? (
+        <div
+          role="alert"
+          aria-labelledby="workload-error-summary-title"
+          className="rounded-md border-2 border-red-700 bg-red-50 p-4"
+        >
+          <h2 id="workload-error-summary-title" className="text-base font-semibold text-red-800">
+            {errorItems.length === 1
+              ? "There is 1 problem to fix"
+              : `There are ${errorItems.length} problems to fix`}
+          </h2>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
+            {errorItems.map((item) => (
+              <li key={item.href + item.text}>
+                <a
+                  href={item.href}
+                  className="text-red-800 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-800"
+                >
+                  {item.text}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      <div className="space-y-4">
+        {fields.map((field, index) => (
+          <WorkloadLineFields
+            key={field.id}
+            index={index}
+            fieldKey={field.id}
+            control={control}
+            register={register}
+            setValue={setValue}
+            getValues={getValues}
+            errors={errors.lines}
+            modelOptions={modelOptions}
+            canRemove={fields.length > 1}
+            isSubmitted={isSubmitted}
+            onRemove={() => {
+              remove(index);
+              // The removed group's controls are gone; move focus somewhere predictable.
+              requestAnimationFrame(() => addButtonRef.current?.focus());
+            }}
+          />
+        ))}
+      </div>
+
+      <div
+        id="workload-form-actions"
+        className="flex flex-col-reverse gap-3 border-t border-zinc-200 pt-4 sm:flex-row sm:items-center sm:justify-between"
+      >
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <button
+            ref={addButtonRef}
+            type="button"
+            disabled={!canAdd}
+            aria-describedby={canAdd ? undefined : "workload-limit-note"}
+            onClick={() =>
+              append(createEmptyLine(), { focusName: `lines.${fields.length}.label` })
+            }
+            className="rounded-md border border-teal-800 bg-white px-4 py-2 text-sm font-semibold text-teal-900 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800 disabled:cursor-not-allowed disabled:border-zinc-300 disabled:text-zinc-500"
+          >
+            + Add another workload
+          </button>
+          {!canAdd ? (
+            <p id="workload-limit-note" className="text-sm text-zinc-700">
+              You can add up to {WORKLOAD_LIMITS.maxLines} workloads.
+            </p>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => {
+              if (window.confirm("Clear all workloads and start over?")) {
+                reset(createEmptyForm());
+                setRestoreMessage(undefined);
+              }
+            }}
+            className="rounded-md px-4 py-2 text-sm font-medium text-zinc-700 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-800"
+          >
+            Start over
+          </button>
+        </div>
+        <button
+          type="submit"
+          className="rounded-md bg-teal-800 px-5 py-2.5 text-base font-semibold text-white shadow-sm hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+        >
+          Calculate savings
+        </button>
+      </div>
+    </form>
+  );
+}

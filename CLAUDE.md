@@ -48,6 +48,8 @@ src/engine       pure cost engine (levers, recommendations) — no framework imp
 src/data         static, source-cited catalogs: model pricing, quality tiers
 src/domain       Zod schemas + inferred TypeScript types; shared vocabulary
 src/lib          tiny framework-free helpers (formatting, ids)
+src/dev          DEV-ONLY fixtures (placeholder models). Imported only by
+                 src/app/_catalog/load-model-options.ts, never in production (ESLint-enforced)
 ```
 
 | Layer        | May import                                  | Must NOT import                          |
