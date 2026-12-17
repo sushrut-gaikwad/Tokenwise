@@ -1,0 +1,629 @@
+{
+  "catalogVersion": "2026-12-17",
+  "currency": "USD",
+  "priceUnit": "per 1,000,000 tokens",
+  "conventions": {
+    "status.verified": "Value copied as written from the cited official page on the checkedOn date.",
+    "status.derived": "Value not printed on any page; computed from a rule the provider states verbatim. Never used as a quoted price without saying so.",
+    "status.notStated": "The official page does not give this value. Represented as null. Do not fill in.",
+    "null": "Always means 'not stated' or 'not supported' (see the field's note). Never means zero.",
+    "standardTier": "Prices are each provider's default/standard pay-as-you-go tier, short-context band, global (non-regional) processing.",
+    "stacking": "Discounts are only combined where the provider states they combine (see provider.levers.stacking)."
+  },
+  "sources": {
+    "openai-pricing": { "url": "https://developers.openai.com/api/docs/pricing", "checkedOn": "2026-12-17", "covers": "Standard, Batch, long-context and cache-write prices for all OpenAI text models. (https://platform.openai.com/docs/pricing 301-redirects here.)" },
+    "openai-prompt-caching": { "url": "https://developers.openai.com/api/docs/guides/prompt-caching", "checkedOn": "2026-12-17", "covers": "Caching minimum length, automatic caching, 30m/12h write multipliers, retention." },
+    "openai-models": { "url": "https://developers.openai.com/api/docs/models", "checkedOn": "2026-12-17", "covers": "Lineup positioning (flagship / balance / cost-sensitive)." },
+    "openai-model-gpt-6.3-astra": { "url": "https://developers.openai.com/api/docs/models/gpt-6.3-astra", "checkedOn": "2026-12-17", "covers": "Context, max output, batch support, cache write prices." },
+    "openai-model-gpt-6.2-sol": { "url": "https://developers.openai.com/api/docs/models/gpt-6.2-sol", "checkedOn": "2026-12-17", "covers": "Context, max output, batch support, cache write prices." },
+    "openai-model-gpt-6.1-terra": { "url": "https://developers.openai.com/api/docs/models/gpt-6.1-terra", "checkedOn": "2026-12-17", "covers": "Context, max output, batch support, cache write prices." },
+    "openai-model-gpt-6-luna": { "url": "https://developers.openai.com/api/docs/models/gpt-6-luna", "checkedOn": "2026-12-17", "covers": "Context, max output, batch support, 30m cache write price." },
+
+    "anthropic-pricing": { "url": "https://platform.claude.com/docs/en/about-claude/pricing", "checkedOn": "2026-12-17", "covers": "Base, cache write (5m/1h), cache read, output, batch prices; stacking rules; long-context and data-residency rules." },
+    "anthropic-models": { "url": "https://platform.claude.com/docs/en/about-claude/models/overview", "checkedOn": "2026-12-17", "covers": "Model ids, context windows, max output, positioning." },
+    "anthropic-prompt-caching": { "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching", "checkedOn": "2026-12-17", "covers": "Minimum cacheable length per model, TTLs, multipliers." },
+
+    "google-pricing": { "url": "https://aistudio.google.com/docs/pricing", "checkedOn": "2026-12-17", "covers": "Paid-tier input, output, caching, storage and batch prices. (https://ai.google.dev/gemini-api/docs/pricing 301-redirects here.)" },
+    "google-models": { "url": "https://aistudio.google.com/docs/models", "checkedOn": "2026-12-17", "covers": "Lineup and positioning; deprecations." },
+    "google-model-gemini-4-carbon": { "url": "https://aistudio.google.com/docs/models/gemini-4-carbon", "checkedOn": "2026-12-17", "covers": "Limits, caching/batch support, description." },
+    "google-model-gemini-4-neon": { "url": "https://aistudio.google.com/docs/models/gemini-4-neon", "checkedOn": "2026-12-17", "covers": "Limits, caching/batch support, description." },
+    "google-model-gemini-4-hydrogen": { "url": "https://aistudio.google.com/docs/models/gemini-4-hydrogen", "checkedOn": "2026-12-17", "covers": "Limits, caching/batch support, description." },
+    "google-model-gemini-3.8-flash": { "url": "https://aistudio.google.com/docs/models/gemini-3.8-flash", "checkedOn": "2026-12-17", "covers": "Limits, caching/batch support, description." },
+    "google-model-gemini-3.1-flash-lite": { "url": "https://aistudio.google.com/docs/models/gemini-3.1-flash-lite", "checkedOn": "2026-12-17", "covers": "Limits, caching/batch support, description." },
+    "google-caching": { "url": "https://aistudio.google.com/docs/caching", "checkedOn": "2026-12-17", "covers": "Minimum cacheable tokens, implicit vs explicit caching, upcoming 2027-01-12 change." },
+    "google-batch": { "url": "https://aistudio.google.com/docs/batch-api", "checkedOn": "2026-12-17", "covers": "Batch discount (50%) and 24h target turnaround." },
+
+    "mistral-pricing": { "url": "https://docs.mistral.ai/inference/pricing", "checkedOn": "2026-12-17", "covers": "Per-model input, cached input, output prices (table not labelled with its tab; read as Standard)." },
+    "mistral-pricing-marketing": { "url": "https://mistral.ai/pricing", "checkedOn": "2026-12-17", "covers": "Batch 50% statement; FAQ example price that conflicts with the docs table." },
+    "mistral-models": { "url": "https://docs.mistral.ai/getting-started/models/", "checkedOn": "2026-12-17", "covers": "Current vs deprecated models; positioning." },
+    "mistral-model-large-4": { "url": "https://docs.mistral.ai/models/mistral-large-4-0", "checkedOn": "2026-12-17", "covers": "Model id, aliases, context window." },
+    "mistral-model-small-4": { "url": "https://docs.mistral.ai/models/mistral-small-4-0-26-03", "checkedOn": "2026-12-17", "covers": "Model id, aliases, context window." },
+    "mistral-model-ministral-3-3b": { "url": "https://docs.mistral.ai/models/ministral-3-3b-25-12", "checkedOn": "2026-12-17", "covers": "Model id, aliases, context window." },
+    "mistral-model-ministral-3-14b": { "url": "https://docs.mistral.ai/models/ministral-3-14b-25-12", "checkedOn": "2026-12-17", "covers": "Model id, aliases, context window." },
+    "mistral-prompt-caching": { "url": "https://docs.mistral.ai/inference/conversations/advanced/prompt-caching", "checkedOn": "2026-12-17", "covers": "Opt-in caching via prompt_cache_key; 10% rule; 64-token blocks." },
+    "mistral-batch": { "url": "https://docs.mistral.ai/capabilities/batch/", "checkedOn": "2026-12-17", "covers": "Batch 50% discount." },
+
+    "deepseek-pricing": { "url": "https://api-docs.deepseek.com/quick_start/pricing", "checkedOn": "2026-12-17", "covers": "Peak/off-peak cache-hit, cache-miss and output prices; context; max output." },
+    "deepseek-kv-cache": { "url": "https://api-docs.deepseek.com/guides/kv_cache", "checkedOn": "2026-12-17", "covers": "Automatic best-effort disk caching." },
+
+    "groq-models": { "url": "https://console.groq.com/docs/models", "checkedOn": "2026-12-17", "covers": "Production vs preview models, context, max completion, prices." },
+    "groq-model-gpt-oss-120b": { "url": "https://console.groq.com/docs/model/openai/gpt-oss-120b", "checkedOn": "2026-12-17", "covers": "Input, cached input, output price; limits." },
+    "groq-model-gpt-oss-20b": { "url": "https://console.groq.com/docs/model/openai/gpt-oss-20b", "checkedOn": "2026-12-17", "covers": "Input, cached input, output price; limits." },
+    "groq-prompt-caching": { "url": "https://console.groq.com/docs/prompt-caching", "checkedOn": "2026-12-17", "covers": "Supported models, 50% cached-input discount, 128–1024 minimum, 2h expiry, no stacking with batch." },
+    "groq-batch": { "url": "https://console.groq.com/docs/batch", "checkedOn": "2026-12-17", "covers": "50% batch discount, 24h–7d window, supported models, no stacking with caching." }
+  },
+
+  "providers": [
+    {
+      "providerId": "openai",
+      "name": "OpenAI",
+      "tierClassification": {
+        "flagship": "gpt-6.3-astra",
+        "mid": "gpt-6.2-sol",
+        "smallest": "gpt-6-luna",
+        "ambiguous": false,
+        "basis": "Models index: Astra is 'our flagship model', Sol is the choice 'to balance intelligence and cost', Luna is for 'cost-sensitive, high-volume workloads'. gpt-6.1-terra sits between Sol and Luna and is listed as an additional model.",
+        "source": "openai-models"
+      },
+      "levers": {
+        "promptCaching": {
+          "supported": true,
+          "mode": "automatic (implicit) by default; explicit breakpoints available on GPT-5.6 and later",
+          "minCacheableTokens": 1024,
+          "minCacheableTokensNote": "'1,024 tokens for GPT-5.6 and later' (visible input tokens).",
+          "writePricing": "GPT-5.6+: 30m TTL write = 1.25x uncached input, 12h TTL write = 2.5x uncached input ('total write rates, not surcharges'). Earlier models: no cache-write charge.",
+          "retention": "GPT-5.6+: 30m (default) or 12h minimum lifetime.",
+          "status": "verified",
+          "source": "openai-prompt-caching"
+        },
+        "batch": {
+          "supported": true,
+          "discount": "50% of Standard (per model pages); per-model batch prices are printed on the pricing page",
+          "status": "verified",
+          "source": "openai-pricing"
+        },
+        "stacking": {
+          "batchWithCaching": "The Batch price table prints a cached-input price per model, so a cached-input rate exists under Batch. Whether a cache-WRITE charge applies to batch requests is not stated.",
+          "status": "partially stated",
+          "source": "openai-pricing"
+        },
+        "longContext": {
+          "rule": "'Use Short for requests with up to 272,000 input tokens, including cached input. Above 272,000 input tokens, Long rates apply to all input and output tokens in that request.'",
+          "source": "openai-pricing"
+        },
+        "excluded": ["Flex", "Fast (formerly Priority)", "Ultrafast", "background-request discounts", "Regional processing (+10%)", "Private Inference"]
+      },
+      "models": [
+        {
+          "modelId": "gpt-6.3-astra",
+          "displayName": "GPT-6.3 Astra",
+          "role": "flagship",
+          "lifecycle": "current",
+          "contextWindowTokens": 1050000,
+          "maxOutputTokens": 128000,
+          "standard": { "inputPerMTok": 8.0, "outputPerMTok": 40.0, "status": "verified", "source": "openai-pricing" },
+          "longContext": { "aboveInputTokens": 272000, "inputPerMTok": 16.0, "cachedInputPerMTok": 0.8, "outputPerMTok": 60.0, "status": "verified", "source": "openai-pricing" },
+          "cache": { "readPerMTok": 0.4, "write30mPerMTok": 10.0, "write12hPerMTok": 20.0, "status": "verified", "source": "openai-model-gpt-6.3-astra" },
+          "batch": { "inputPerMTok": 4.0, "cachedInputPerMTok": 0.2, "outputPerMTok": 20.0, "status": "verified", "source": "openai-pricing" },
+          "unsupported": ["Flex processing ('These models don't support Flex processing')"]
+        },
+        {
+          "modelId": "gpt-6.2-sol",
+          "displayName": "GPT-6.2 Sol",
+          "role": "mid",
+          "lifecycle": "current",
+          "contextWindowTokens": 1050000,
+          "maxOutputTokens": 128000,
+          "standard": { "inputPerMTok": 2.0, "outputPerMTok": 10.0, "status": "verified", "source": "openai-pricing" },
+          "longContext": { "aboveInputTokens": 272000, "inputPerMTok": 4.0, "cachedInputPerMTok": 0.2, "outputPerMTok": 15.0, "status": "verified", "source": "openai-pricing" },
+          "cache": { "readPerMTok": 0.1, "write30mPerMTok": 2.5, "write12hPerMTok": 5.0, "status": "verified", "source": "openai-model-gpt-6.2-sol" },
+          "batch": { "inputPerMTok": 1.0, "cachedInputPerMTok": 0.05, "outputPerMTok": 5.0, "status": "verified", "source": "openai-pricing" },
+          "unsupported": ["Flex processing"]
+        },
+        {
+          "modelId": "gpt-6-luna",
+          "displayName": "GPT-6 Luna",
+          "role": "smallest",
+          "lifecycle": "current",
+          "contextWindowTokens": 1050000,
+          "maxOutputTokens": 128000,
+          "standard": { "inputPerMTok": 0.1, "outputPerMTok": 0.5, "status": "verified", "source": "openai-pricing" },
+          "longContext": { "aboveInputTokens": 272000, "inputPerMTok": 0.2, "cachedInputPerMTok": 0.02, "outputPerMTok": 0.75, "status": "verified", "source": "openai-pricing" },
+          "cache": {
+            "readPerMTok": 0.01,
+            "write30mPerMTok": 0.125,
+            "write12hPerMTok": null,
+            "status": "verified (12h write not stated on the model page; 2.5x rule would give 0.25 — derived, not used)",
+            "source": "openai-model-gpt-6-luna"
+          },
+          "batch": { "inputPerMTok": 0.05, "cachedInputPerMTok": 0.005, "outputPerMTok": 0.25, "status": "verified", "source": "openai-pricing" },
+          "unsupported": []
+        },
+        {
+          "modelId": "gpt-6.1-terra",
+          "displayName": "GPT-6.1 Terra",
+          "role": "additional",
+          "lifecycle": "current",
+          "contextWindowTokens": 1050000,
+          "maxOutputTokens": 128000,
+          "standard": { "inputPerMTok": 1.0, "outputPerMTok": 5.0, "status": "verified", "source": "openai-pricing" },
+          "longContext": { "aboveInputTokens": 272000, "inputPerMTok": 2.0, "cachedInputPerMTok": 0.1, "outputPerMTok": 7.5, "status": "verified", "source": "openai-pricing" },
+          "cache": { "readPerMTok": 0.05, "write30mPerMTok": 1.25, "write12hPerMTok": 2.5, "status": "verified", "source": "openai-model-gpt-6.1-terra" },
+          "batch": { "inputPerMTok": 0.5, "cachedInputPerMTok": 0.025, "outputPerMTok": 2.5, "status": "verified", "source": "openai-pricing" },
+          "unsupported": [],
+          "notes": ["Described as 'A fast, efficient model for visual reasoning, precise computer use, and clear, natural writing.' Not named in the index's flagship/balance/cost guidance."]
+        }
+      ]
+    },
+
+    {
+      "providerId": "anthropic",
+      "name": "Anthropic",
+      "tierClassification": {
+        "flagship": "claude-fable-5-2",
+        "mid": "claude-sonnet-5-5",
+        "smallest": "claude-haiku-5-5",
+        "ambiguous": true,
+        "ambiguityNote": "Two candidates for flagship. Anthropic says 'start with Claude Opus 5.5 for most workloads' and to use 'Claude Fable 5.2 for demanding reasoning and long-horizon agentic work'. Fable 5.2 is the most capable and most expensive generally available model, so it is listed as flagship; Opus 5.5 is kept as an additional model. Mythos models are excluded (limited availability to verified organisations).",
+        "source": "anthropic-models"
+      },
+      "levers": {
+        "promptCaching": {
+          "supported": true,
+          "mode": "explicit (cache_control); automatic top-level cache_control also available except on Amazon Bedrock",
+          "minCacheableTokens": 512,
+          "minCacheableTokensNote": "'512 tokens for Claude Fable 5.2, ... Claude Opus 5.5, ... Claude Sonnet 5.5, ... and Claude Haiku 5.5'. Shorter prompts are not cached and no error is returned.",
+          "writePricing": "5-minute TTL write = 1.25x base input; 1-hour TTL write = 2x base input.",
+          "readPricing": "0.1x base input by default; 0.025x on Fable 5.2/5.1 and Mythos 5.2/5.1; 0.05x on Opus 5.5 and Sonnet 5.5.",
+          "retention": "5 minutes (refreshed free on each hit) or 1 hour at additional cost.",
+          "status": "verified",
+          "source": "anthropic-prompt-caching"
+        },
+        "batch": { "supported": true, "discount": "'50 percent discount on both input and output tokens'", "status": "verified", "source": "anthropic-pricing" },
+        "stacking": {
+          "batchWithCaching": "'Batch API and prompt caching discounts can be combined.' Cache multipliers 'stack with other pricing modifiers, including the Batch API discount and data residency.'",
+          "status": "verified",
+          "source": "anthropic-pricing"
+        },
+        "longContext": {
+          "rule": "Claude 4.6+ models (except Haiku 5.5) bill the full 1M context at standard rates. Haiku 5.5 has a higher price band when the prompt (including cache reads and writes) is over 100,000 tokens; the whole request is billed at the higher band.",
+          "source": "anthropic-pricing"
+        },
+        "excluded": ["Fast mode (premium rates, not available with Batch)", "Data residency inference_geo 'us' (1.1x)", "Cloud-marketplace pricing (Bedrock, Google Cloud, Foundry)"]
+      },
+      "models": [
+        {
+          "modelId": "claude-fable-5-2",
+          "displayName": "Claude Fable 5.2",
+          "role": "flagship",
+          "lifecycle": "current",
+          "contextWindowTokens": 1000000,
+          "maxOutputTokens": 128000,
+          "standard": { "inputPerMTok": 8.0, "outputPerMTok": 40.0, "status": "verified", "source": "anthropic-pricing" },
+          "longContext": null,
+          "cache": { "readPerMTok": 0.2, "write5mPerMTok": 10.0, "write1hPerMTok": 16.0, "status": "verified", "source": "anthropic-pricing" },
+          "batch": { "inputPerMTok": 4.0, "outputPerMTok": 20.0, "status": "verified", "source": "anthropic-pricing" },
+          "unsupported": []
+        },
+        {
+          "modelId": "claude-sonnet-5-5",
+          "displayName": "Claude Sonnet 5.5",
+          "role": "mid",
+          "lifecycle": "current",
+          "contextWindowTokens": 1000000,
+          "maxOutputTokens": 128000,
+          "standard": { "inputPerMTok": 2.0, "outputPerMTok": 10.0, "status": "verified", "source": "anthropic-pricing" },
+          "longContext": null,
+          "cache": { "readPerMTok": 0.1, "write5mPerMTok": 2.5, "write1hPerMTok": 4.0, "status": "verified", "source": "anthropic-pricing" },
+          "batch": { "inputPerMTok": 1.0, "outputPerMTok": 5.0, "status": "verified", "source": "anthropic-pricing" },
+          "unsupported": []
+        },
+        {
+          "modelId": "claude-haiku-5-5",
+          "displayName": "Claude Haiku 5.5",
+          "role": "smallest",
+          "lifecycle": "current",
+          "contextWindowTokens": 1000000,
+          "maxOutputTokens": 128000,
+          "standard": { "inputPerMTok": 0.1, "outputPerMTok": 0.5, "appliesTo": "prompts up to 100,000 tokens", "status": "verified", "source": "anthropic-pricing" },
+          "longContext": {
+            "aboveInputTokens": 100000,
+            "inputPerMTok": 0.5,
+            "outputPerMTok": 2.5,
+            "cacheReadPerMTok": 0.05,
+            "cacheWrite5mPerMTok": 0.625,
+            "cacheWrite1hPerMTok": 1.0,
+            "batchInputPerMTok": 0.25,
+            "batchOutputPerMTok": 1.25,
+            "status": "verified",
+            "source": "anthropic-pricing"
+          },
+          "cache": { "readPerMTok": 0.01, "write5mPerMTok": 0.125, "write1hPerMTok": 0.2, "status": "verified", "source": "anthropic-pricing" },
+          "batch": { "inputPerMTok": 0.05, "outputPerMTok": 0.25, "status": "verified", "source": "anthropic-pricing" },
+          "unsupported": []
+        },
+        {
+          "modelId": "claude-opus-5-5",
+          "displayName": "Claude Opus 5.5",
+          "role": "additional",
+          "lifecycle": "current",
+          "contextWindowTokens": 1000000,
+          "maxOutputTokens": 128000,
+          "standard": { "inputPerMTok": 4.0, "outputPerMTok": 20.0, "status": "verified", "source": "anthropic-pricing" },
+          "longContext": null,
+          "cache": { "readPerMTok": 0.2, "write5mPerMTok": 5.0, "write1hPerMTok": 8.0, "status": "verified", "source": "anthropic-pricing" },
+          "batch": { "inputPerMTok": 2.0, "outputPerMTok": 10.0, "status": "verified", "source": "anthropic-pricing" },
+          "unsupported": [],
+          "notes": ["Anthropic's recommended default ('start with Claude Opus 5.5 for most workloads'). Candidate flagship — see tierClassification.ambiguityNote."]
+        }
+      ]
+    },
+
+    {
+      "providerId": "google",
+      "name": "Google (Gemini API)",
+      "tierClassification": {
+        "flagship": "gemini-4-carbon",
+        "mid": "gemini-4-hydrogen",
+        "smallest": "gemini-3.1-flash-lite",
+        "ambiguous": true,
+        "ambiguityNote": "Google does not rank Carbon / Neon / Hydrogen. Carbon is 'our most capable reasoning model'. Neon ('frontier-level intelligence') and Hydrogen ('cutting-edge intelligence to everyone, with speed and efficiency') are both mid candidates; Hydrogen is chosen as mid because it is positioned for everyday use and is half Neon's price. For smallest, gemini-2.5-flash-lite is cheaper and called 'most cost-efficient', but its page says 2.5 models have limited access and new projects should use newer models, so the stable gemini-3.1-flash-lite is used. Neon and 3.8 Flash are kept as additional models.",
+        "source": "google-models"
+      },
+      "levers": {
+        "promptCaching": {
+          "supported": true,
+          "mode": "Gemini 4: implicit caching only ('explicit caching is not supported'). Gemini 3.x / 2.5: implicit by default, explicit via caches.create.",
+          "minCacheableTokens": 4096,
+          "minCacheableTokensNote": "'at least 4,096 input tokens on Gemini 4 and Gemini 3 models, or 2,048 tokens on Gemini 2.5 models.'",
+          "writePricing": "No cache-write charge stated today. Announced: 'Starting January 12, 2027, cache writes on all Gemini 4 models cost 1.25x your service tier's base input rate.'",
+          "storagePricing": "Explicit caching storage is billed per 1M tokens per hour (per model, where stated). Not stated for Gemini 4 (implicit only).",
+          "retention": "Implicit: best-effort, up to 24h in memory, 'offers no guaranteed retention window or cost savings'.",
+          "status": "verified",
+          "source": "google-caching"
+        },
+        "batch": { "supported": true, "discount": "'50% of the standard cost'; target turnaround 24 hours", "status": "verified", "source": "google-batch" },
+        "stacking": {
+          "batchWithCaching": "The pricing page prints a separate batch context-caching price per model, so cached input inside batch has its own rate. Batch jobs 'continue to use free implicit caching with no cache-write charges for now'.",
+          "status": "verified",
+          "source": "google-pricing"
+        },
+        "longContext": { "rule": "Only some models (e.g. gemini-3.1-pro-preview) have a >200k prompt band. None of the models selected here shows one.", "source": "google-pricing" },
+        "excluded": ["Flex and Priority tiers", "Free tier", "Audio input prices", "Preview models (gemini-3.1-pro-preview, gemini-3-flash-preview)"]
+      },
+      "models": [
+        {
+          "modelId": "gemini-4-carbon",
+          "displayName": "Gemini 4 Carbon",
+          "role": "flagship",
+          "lifecycle": "stable",
+          "contextWindowTokens": 1048576,
+          "contextWindowNote": "Unified input+output limit.",
+          "maxOutputTokens": 65536,
+          "maxOutputNote": "65,536 default synchronous; up to 1,048,576 with long decode.",
+          "standard": { "inputPerMTok": 4.0, "outputPerMTok": 20.0, "outputNote": "includes thinking tokens", "status": "verified", "source": "google-pricing" },
+          "longContext": null,
+          "cache": { "readPerMTok": 0.2, "writePerMTok": null, "storagePerMTokHour": null, "status": "verified (implicit only; no write or storage price stated)", "source": "google-pricing" },
+          "batch": { "inputPerMTok": 2.0, "outputPerMTok": 10.0, "cachedInputPerMTok": 0.1, "status": "verified", "source": "google-pricing" },
+          "unsupported": ["Explicit context caching"]
+        },
+        {
+          "modelId": "gemini-4-hydrogen",
+          "displayName": "Gemini 4 Hydrogen",
+          "role": "mid",
+          "lifecycle": "stable",
+          "contextWindowTokens": 1048576,
+          "contextWindowNote": "Unified input+output limit.",
+          "maxOutputTokens": 65536,
+          "standard": { "inputPerMTok": 1.5, "outputPerMTok": 7.5, "outputNote": "includes thinking tokens", "status": "verified", "source": "google-pricing" },
+          "longContext": null,
+          "cache": { "readPerMTok": 0.075, "writePerMTok": null, "storagePerMTokHour": null, "status": "verified (implicit only)", "source": "google-pricing" },
+          "batch": { "inputPerMTok": 0.75, "outputPerMTok": 3.75, "cachedInputPerMTok": 0.0375, "status": "verified", "source": "google-pricing" },
+          "unsupported": ["Explicit context caching"]
+        },
+        {
+          "modelId": "gemini-3.1-flash-lite",
+          "displayName": "Gemini 3.1 Flash-Lite",
+          "role": "smallest",
+          "lifecycle": "stable",
+          "contextWindowTokens": 1048576,
+          "maxOutputTokens": 65536,
+          "standard": { "inputPerMTok": 0.25, "outputPerMTok": 1.5, "inputNote": "text/image/video; audio input is $0.50", "status": "verified", "source": "google-pricing" },
+          "longContext": null,
+          "cache": { "readPerMTok": 0.025, "writePerMTok": null, "storagePerMTokHour": 1.0, "status": "verified", "source": "google-pricing" },
+          "batch": { "inputPerMTok": 0.125, "outputPerMTok": 0.75, "cachedInputPerMTok": 0.0125, "storagePerMTokHour": 0.5, "status": "verified", "source": "google-pricing" },
+          "unsupported": []
+        },
+        {
+          "modelId": "gemini-4-neon",
+          "displayName": "Gemini 4 Neon",
+          "role": "additional",
+          "lifecycle": "stable",
+          "contextWindowTokens": 1048576,
+          "maxOutputTokens": 65536,
+          "standard": { "inputPerMTok": 3.0, "outputPerMTok": 15.0, "status": "verified", "source": "google-pricing" },
+          "longContext": null,
+          "cache": { "readPerMTok": 0.15, "writePerMTok": null, "storagePerMTokHour": null, "status": "verified (implicit only)", "source": "google-pricing" },
+          "batch": { "inputPerMTok": 1.5, "outputPerMTok": 7.5, "cachedInputPerMTok": 0.075, "status": "verified", "source": "google-pricing" },
+          "unsupported": ["Explicit context caching"]
+        },
+        {
+          "modelId": "gemini-3.8-flash",
+          "displayName": "Gemini 3.8 Flash",
+          "role": "additional",
+          "lifecycle": "stable",
+          "contextWindowTokens": 1048576,
+          "maxOutputTokens": 65536,
+          "standard": { "inputPerMTok": 0.75, "outputPerMTok": 3.75, "validThrough": "2026-12-31", "status": "verified", "source": "google-pricing" },
+          "scheduledChange": {
+            "effectiveFrom": "2027-01-01",
+            "standard": { "inputPerMTok": 1.5, "outputPerMTok": 7.5 },
+            "cache": { "readPerMTok": 0.15, "storagePerMTokHour": 1.0 },
+            "batch": { "inputPerMTok": 0.75, "outputPerMTok": 3.75, "cachedInputPerMTok": 0.075 },
+            "status": "verified",
+            "source": "google-pricing"
+          },
+          "longContext": null,
+          "cache": { "readPerMTok": 0.075, "writePerMTok": null, "storagePerMTokHour": 0.5, "status": "verified", "source": "google-pricing" },
+          "batch": { "inputPerMTok": 0.375, "outputPerMTok": 1.875, "cachedInputPerMTok": 0.0375, "status": "verified", "source": "google-pricing" },
+          "unsupported": [],
+          "notes": ["Prices double on 2027-01-01. The models index calls it 'previous-generation'; its own page calls it 'our most intelligent Flash model' (conflict on Google's side)."]
+        }
+      ]
+    },
+
+    {
+      "providerId": "mistral",
+      "name": "Mistral AI",
+      "tierClassification": {
+        "flagship": "mistral-large-4-0",
+        "mid": "mistral-small-4-0-26-03",
+        "smallest": "ministral-3-3b-25-12",
+        "ambiguous": true,
+        "ambiguityNote": "Every Mistral Medium model is deprecated (Medium 3.5 retires 2027-04-30, with Large 4 as the named alternative), so there is no current 'mid' product. Small 4 is the next model below Large 4 and is used as mid; Ministral 3 14B is a cheaper-output alternative and is kept as additional.",
+        "source": "mistral-models"
+      },
+      "levers": {
+        "promptCaching": {
+          "supported": true,
+          "mode": "opt-in per request via prompt_cache_key; best-effort ('doesn't guarantee' a hit)",
+          "minCacheableTokens": 64,
+          "minCacheableTokensNote": "'Cache blocks contain 64 tokens'; 'Prompts with fewer than 64 tokens don't have cache hits.'",
+          "readPricing": "'Cached prompt tokens are billed at 10% of the model's standard input token price, unless the pricing page lists a different cached input price for that model.'",
+          "writePricing": "Not stated.",
+          "supportedModels": "Not stated (no model list on the caching page).",
+          "status": "verified",
+          "source": "mistral-prompt-caching"
+        },
+        "batch": {
+          "supported": true,
+          "discount": "'at a 50% discount'",
+          "perModelPrices": "Not extractable: the pricing page's Batch tab values are not present in the page text.",
+          "status": "verified (discount only)",
+          "source": "mistral-batch"
+        },
+        "stacking": { "batchWithCaching": "Not stated.", "status": "notStated", "source": "mistral-prompt-caching" },
+        "longContext": { "rule": "No long-context price band stated.", "source": "mistral-pricing" },
+        "excluded": ["Priority tier", "Regional inference (+10%)", "Third-party models resold by Mistral (GLM, DeepSeek)"]
+      },
+      "models": [
+        {
+          "modelId": "mistral-large-4-0",
+          "aliases": ["mistral-large"],
+          "displayName": "Mistral Large 4",
+          "role": "flagship",
+          "lifecycle": "GA",
+          "contextWindowTokens": 1000000,
+          "maxOutputTokens": null,
+          "standard": { "inputPerMTok": 0.7, "outputPerMTok": 2.1, "status": "verified", "source": "mistral-pricing" },
+          "longContext": null,
+          "cache": { "readPerMTok": 0.07, "writePerMTok": null, "status": "verified (write price not stated)", "source": "mistral-pricing" },
+          "batch": { "inputPerMTok": null, "outputPerMTok": null, "derivedIf50Percent": { "inputPerMTok": 0.35, "outputPerMTok": 1.05 }, "status": "notStated (derived values from the 50% rule shown separately)", "source": "mistral-batch" },
+          "unsupported": [],
+          "notes": ["mistral.ai/pricing FAQ gives an example 'Mistral Large costs $0.5 /M tokens in and $1.5 /M tokens out', which conflicts with the docs table ($0.7 / $2.1). The docs table is used; conflict unresolved."]
+        },
+        {
+          "modelId": "mistral-small-4-0-26-03",
+          "aliases": ["mistral-small-2603", "mistral-small-latest"],
+          "displayName": "Mistral Small 4",
+          "role": "mid",
+          "lifecycle": "GA",
+          "contextWindowTokens": 256000,
+          "maxOutputTokens": null,
+          "standard": { "inputPerMTok": 0.15, "outputPerMTok": 0.6, "status": "verified", "source": "mistral-pricing" },
+          "longContext": null,
+          "cache": { "readPerMTok": null, "derivedReadPerMTok": 0.015, "writePerMTok": null, "status": "notStated on pricing table ('-'); derived from the 10% rule", "source": "mistral-prompt-caching" },
+          "batch": { "inputPerMTok": null, "outputPerMTok": null, "derivedIf50Percent": { "inputPerMTok": 0.075, "outputPerMTok": 0.3 }, "status": "notStated (derived values shown separately)", "source": "mistral-batch" },
+          "unsupported": []
+        },
+        {
+          "modelId": "ministral-3-3b-25-12",
+          "aliases": ["ministral-3b-2512", "ministral-3b-latest"],
+          "displayName": "Ministral 3 (3B)",
+          "role": "smallest",
+          "lifecycle": "GA",
+          "contextWindowTokens": 256000,
+          "maxOutputTokens": null,
+          "standard": { "inputPerMTok": 0.1, "outputPerMTok": 0.1, "status": "verified", "source": "mistral-pricing" },
+          "longContext": null,
+          "cache": { "readPerMTok": null, "derivedReadPerMTok": 0.01, "writePerMTok": null, "status": "notStated on pricing table ('-'); derived from the 10% rule", "source": "mistral-prompt-caching" },
+          "batch": { "inputPerMTok": null, "outputPerMTok": null, "derivedIf50Percent": { "inputPerMTok": 0.05, "outputPerMTok": 0.05 }, "status": "notStated (derived values shown separately)", "source": "mistral-batch" },
+          "unsupported": []
+        },
+        {
+          "modelId": "ministral-3-14b-25-12",
+          "aliases": ["ministral-14b-2512", "ministral-14b-latest"],
+          "displayName": "Ministral 3 (14B)",
+          "role": "additional",
+          "lifecycle": "GA",
+          "contextWindowTokens": 256000,
+          "maxOutputTokens": null,
+          "standard": { "inputPerMTok": 0.2, "outputPerMTok": 0.2, "status": "verified", "source": "mistral-pricing" },
+          "longContext": null,
+          "cache": { "readPerMTok": null, "derivedReadPerMTok": 0.02, "writePerMTok": null, "status": "notStated on pricing table ('-'); derived from the 10% rule", "source": "mistral-prompt-caching" },
+          "batch": { "inputPerMTok": null, "outputPerMTok": null, "derivedIf50Percent": { "inputPerMTok": 0.1, "outputPerMTok": 0.1 }, "status": "notStated (derived values shown separately)", "source": "mistral-batch" },
+          "unsupported": []
+        }
+      ]
+    },
+
+    {
+      "providerId": "deepseek",
+      "name": "DeepSeek",
+      "tierClassification": {
+        "flagship": "deepseek-v4-pro",
+        "mid": null,
+        "smallest": "deepseek-flash",
+        "ambiguous": true,
+        "ambiguityNote": "DeepSeek's API offers only two models. There is no mid-tier model; none is invented. The docs do not describe which model is larger or more capable; v4-pro is treated as flagship only because it is priced higher in every row (inference, not a stated claim).",
+        "source": "deepseek-pricing"
+      },
+      "levers": {
+        "promptCaching": {
+          "supported": true,
+          "mode": "automatic, 'enabled by default for all users'; best-effort, no guaranteed hit rate",
+          "minCacheableTokens": null,
+          "minCacheableTokensNote": "Not stated. Hits require a full match of a 'cache prefix unit'; unit boundaries are request boundaries, detected common prefixes, and fixed intervals of unstated size.",
+          "writePricing": "No separate write or storage charge described.",
+          "status": "verified",
+          "source": "deepseek-kv-cache"
+        },
+        "batch": { "supported": false, "note": "No batch API mentioned in the official docs.", "status": "verified", "source": "deepseek-pricing" },
+        "timeOfDay": {
+          "rule": "'Off-peak rates are half of the peak rates. Peak hours are 01:00 - 04:00 and 06:00 - 10:00 UTC, Monday through Friday, excluding Chinese public holidays. All other hours are off-peak'.",
+          "status": "verified",
+          "source": "deepseek-pricing"
+        },
+        "stacking": { "batchWithCaching": "Not applicable (no batch).", "status": "verified", "source": "deepseek-pricing" },
+        "longContext": { "rule": "No long-context band stated.", "source": "deepseek-pricing" },
+        "excluded": []
+      },
+      "models": [
+        {
+          "modelId": "deepseek-v4-pro",
+          "modelVersion": "DeepSeek-V4-Pro-0813",
+          "displayName": "DeepSeek V4 Pro",
+          "role": "flagship",
+          "lifecycle": "current",
+          "contextWindowTokens": 1000000,
+          "maxOutputTokens": 384000,
+          "limitsNote": "Context '1M' and max output '384K' appear as single cells spanning both models; read as shared.",
+          "standard": { "inputPerMTok": 1.32, "outputPerMTok": 3.96, "period": "peak", "status": "verified", "source": "deepseek-pricing" },
+          "offPeak": { "inputPerMTok": 0.66, "outputPerMTok": 1.98, "cacheReadPerMTok": 0.022, "status": "verified", "source": "deepseek-pricing" },
+          "longContext": null,
+          "cache": { "readPerMTok": 0.044, "writePerMTok": null, "period": "peak", "status": "verified (no write charge described)", "source": "deepseek-pricing" },
+          "batch": null,
+          "unsupported": ["Batch API", "Vision input ('Not supported')"],
+          "notes": ["Column-to-model mapping relies on the table's left-to-right order (flash first). All value pairs satisfy the stated off-peak = half-of-peak rule. High confidence, not certain."]
+        },
+        {
+          "modelId": "deepseek-flash",
+          "modelVersion": "DeepSeek-V4.1-Flash-1214",
+          "displayName": "DeepSeek Flash",
+          "role": "smallest",
+          "lifecycle": "current",
+          "contextWindowTokens": 1000000,
+          "maxOutputTokens": 384000,
+          "standard": { "inputPerMTok": 0.3, "outputPerMTok": 1.2, "period": "peak", "status": "verified", "source": "deepseek-pricing" },
+          "offPeak": { "inputPerMTok": 0.15, "outputPerMTok": 0.6, "cacheReadPerMTok": 0.003, "status": "verified", "source": "deepseek-pricing" },
+          "longContext": null,
+          "cache": { "readPerMTok": 0.006, "writePerMTok": null, "period": "peak", "status": "verified (no write charge described)", "source": "deepseek-pricing" },
+          "batch": null,
+          "unsupported": ["Batch API"],
+          "notes": ["Legacy names deepseek-v4-flash and deepseek-v4-flash-vision-exp are still accepted but served by this model at the Flash price."]
+        }
+      ]
+    },
+
+    {
+      "providerId": "groq",
+      "name": "Groq (hosted open-weight)",
+      "tierClassification": {
+        "flagship": "openai/gpt-oss-120b",
+        "mid": null,
+        "smallest": "openai/gpt-oss-20b",
+        "ambiguous": true,
+        "ambiguityNote": "Groq lists only two priced production text models. Llama 3.1 8B and Llama 3.3 70B are production but priced 'ContactSales' (no published price); qwen/qwen3.8-27b has a price but is a Preview model ('should not be used in production'). No mid tier is assigned. Together AI was checked as an alternative: its serverless table lists no Llama or gpt-oss inference prices, and its batch discount covers no chat models.",
+        "source": "groq-models"
+      },
+      "levers": {
+        "promptCaching": {
+          "supported": true,
+          "supportedModels": ["openai/gpt-oss-20b", "openai/gpt-oss-120b", "openai/gpt-oss-safeguard-20b"],
+          "mode": "automatic, 'provided at no additional cost'",
+          "minCacheableTokens": null,
+          "minCacheableTokensNote": "'varies by model, ranging from 128 to 1024 tokens depending on the specific model used'. No per-model values.",
+          "readPricing": "'There is a 50% discount for cached input tokens.'",
+          "writePricing": "No write charge.",
+          "retention": "'All cached data automatically expires after 2 hours without use.'",
+          "status": "verified",
+          "source": "groq-prompt-caching"
+        },
+        "batch": {
+          "supported": true,
+          "discount": "'Pricing is at a 50% cost discount compared to synchronous API pricing'; window 24h to 7d",
+          "supportedModels": ["openai/gpt-oss-20b", "openai/gpt-oss-120b", "llama-3.3-70b-versatile", "llama-3.1-8b-instant"],
+          "perModelPrices": "Not printed; only the 50% rule.",
+          "status": "verified (discount only)",
+          "source": "groq-batch"
+        },
+        "stacking": {
+          "batchWithCaching": "'The batch discount does not stack with prompt caching discounts. All batch tokens are billed at the 50% batch rate regardless of cache status.'",
+          "status": "verified",
+          "source": "groq-batch"
+        },
+        "longContext": { "rule": "No long-context band stated.", "source": "groq-models" },
+        "excluded": ["Preview models", "Models priced 'ContactSales'"]
+      },
+      "models": [
+        {
+          "modelId": "openai/gpt-oss-120b",
+          "displayName": "GPT-OSS 120B (on Groq)",
+          "role": "flagship",
+          "lifecycle": "production",
+          "contextWindowTokens": 131072,
+          "maxOutputTokens": 65536,
+          "standard": { "inputPerMTok": 0.33, "outputPerMTok": 0.71, "status": "verified", "source": "groq-model-gpt-oss-120b" },
+          "longContext": null,
+          "cache": { "readPerMTok": 0.17, "writePerMTok": null, "status": "verified (no write charge)", "source": "groq-model-gpt-oss-120b" },
+          "batch": { "inputPerMTok": null, "outputPerMTok": null, "derivedIf50Percent": { "inputPerMTok": 0.165, "outputPerMTok": 0.355 }, "status": "notStated (derived values shown separately)", "source": "groq-batch" },
+          "unsupported": [],
+          "notes": ["Model page shows prices in '<N>M / $1' form; per-1M values as listed on the page. Developer: OpenAI. Open-weight status is not stated on the Groq pages read — needs a citation before claiming it."]
+        },
+        {
+          "modelId": "openai/gpt-oss-20b",
+          "displayName": "GPT-OSS 20B (on Groq)",
+          "role": "smallest",
+          "lifecycle": "production",
+          "contextWindowTokens": 131072,
+          "maxOutputTokens": 65536,
+          "standard": { "inputPerMTok": 0.17, "outputPerMTok": 0.36, "status": "verified", "source": "groq-model-gpt-oss-20b" },
+          "longContext": null,
+          "cache": { "readPerMTok": 0.09, "writePerMTok": null, "status": "verified (no write charge)", "source": "groq-model-gpt-oss-20b" },
+          "batch": { "inputPerMTok": null, "outputPerMTok": null, "derivedIf50Percent": { "inputPerMTok": 0.085, "outputPerMTok": 0.18 }, "status": "notStated (derived values shown separately)", "source": "groq-batch" },
+          "unsupported": [],
+          "notes": ["Open-weight status needs a citation (see gpt-oss-120b note)."]
+        }
+      ]
+    }
+  ],
+
+  "assumptions": [
+    "Standard tier, short-context band, global processing is the 'list price' the engine compares. Flex/Priority/Fast tiers, regional or data-residency surcharges, free tiers and marketplace pricing are out of scope.",
+    "DeepSeek: the PEAK rate is used as the standard price (the conservative choice). Off-peak (half price) is recorded separately; whether to model it is a product decision.",
+    "Derived values (derivedIf50Percent, derivedReadPerMTok, Luna 12h write) are computed from a rule the provider states verbatim; they are labelled and are not presented as published prices.",
+    "Mistral: the unlabelled pricing table on docs.mistral.ai/inference/pricing is read as the Standard tab.",
+    "Prices for gemini-3.8-flash are valid through 2026-12-31; the 2027-01-01 change is recorded but the current price is the one in effect during the submission week.",
+    "Discounts combine only where the provider says so: Anthropic (yes), Groq (no), Google (separate batch cache price printed), OpenAI (batch cached-input price printed; batch cache-write not stated), Mistral (not stated), DeepSeek (no batch)."
+  ],
+
+  "openQuestions": [
+    "OpenAI: whether cache-write charges apply inside the Batch API.",
+    "Mistral: per-model batch prices (Batch tab not readable in page text) and whether caching works with batch.",
+    "Mistral: docs table ($0.7/$2.1) vs marketing FAQ ($0.5/$1.5) for Mistral Large.",
+    "Groq: per-model minimum cacheable prefix (only a 128–1024 range is stated).",
+    "Groq: a citation that gpt-oss models are open-weight, to satisfy the spec's 'open-weight model' requirement.",
+    "DeepSeek: model size/capability ranking is not stated; column mapping relies on table order.",
+    "Google: storage price for Gemini 4 implicit caching (not stated) and the 2027-01-12 cache-write change."
+  ]
+}
