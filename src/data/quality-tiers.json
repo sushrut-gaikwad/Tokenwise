@@ -1,0 +1,1602 @@
+{
+  "catalogVersion": "2026-12-17",
+  "pricingCatalogVersion": "2026-12-17",
+  "tierDefinitions": {
+    "frontier": "Best available quality for this task: satisfies 'must stay frontier'.",
+    "strong": "Clearly capable but measurably behind the leaders: satisfies 'good enough is fine'.",
+    "basic": "Adequate for the task per the provider's own stated intended use: satisfies 'cheapest that works' only.",
+    "null": "Unknown: not enough evidence. The engine must treat the model as NOT eligible for this task."
+  },
+  "rules": {
+    "order": "1) task-specific benchmark, 2) general-capability proxy (AA index), 3) provider/host documentation (basic only), 4) unknown.",
+    "arenaFrontierMaxGapToLeader": 50,
+    "arenaStrongMaxGapToLeader": 120,
+    "arenaLeaderRatings": {
+      "arena-text": 1549,
+      "arena-text-coding": 1581,
+      "arena-text-longer-query": 1550,
+      "arena-text-instruction-following": 1535,
+      "arena-webdev": 1949
+    },
+    "aaFrontierMin": 57,
+    "aaStrongMin": 45,
+    "tasks": {
+      "chat": "Arena Text overall.",
+      "summarisation": "Arena Text Longer Query (proxy: long prompts with supplied context).",
+      "code_generation": "Best of Arena Text Coding and Arena WebDev.",
+      "rag_qa": "Lower of Arena Longer Query and Arena Instruction Following.",
+      "classification_extraction": "No task-specific public benchmark found; AA index used as a general proxy.",
+      "agentic": "AA Intelligence Index v5.0.2 (majority agentic/tool-use evals). Docs cannot override a below-threshold AA score."
+    },
+    "judgment": "Thresholds are engineering judgment, documented in MODEL_TIERS.md. A 50-point Elo gap means the leader is preferred about 57% of the time; 120 points about 67%."
+  },
+  "sources": {
+    "arena-text": {
+      "url": "https://arena.ai/leaderboard/text",
+      "checkedOn": "2026-12-17",
+      "kind": "leaderboard",
+      "covers": "Arena Text overall rating (page dated Dec 15, 2026; 430 models). Human pairwise preference."
+    },
+    "arena-text-coding": {
+      "url": "https://arena.ai/leaderboard/chat/text/coding",
+      "checkedOn": "2026-12-17",
+      "kind": "leaderboard",
+      "covers": "Arena Text, Coding category rating (Dec 15, 2026)."
+    },
+    "arena-text-longer-query": {
+      "url": "https://arena.ai/leaderboard/chat/text/longer-query",
+      "checkedOn": "2026-12-17",
+      "kind": "leaderboard",
+      "covers": "Arena Text, Longer Query category rating (Dec 15, 2026). Long prompts with supplied context."
+    },
+    "arena-text-instruction-following": {
+      "url": "https://arena.ai/leaderboard/chat/text/instruction-following",
+      "checkedOn": "2026-12-17",
+      "kind": "leaderboard",
+      "covers": "Arena Text, Instruction Following category rating (Dec 15, 2026)."
+    },
+    "arena-webdev": {
+      "url": "https://arena.ai/leaderboard/code/webdev",
+      "checkedOn": "2026-12-17",
+      "kind": "leaderboard",
+      "covers": "Arena WebDev rating (Dec 15, 2026). Generated web apps judged by humans."
+    },
+    "aa-intelligence-index": {
+      "url": "https://artificialanalysis.ai/leaderboards/models",
+      "checkedOn": "2026-12-17",
+      "kind": "benchmark-composite",
+      "covers": "Artificial Analysis Intelligence Index v5.0.2 (9 evals incl. AutomationBench-AA, Terminal-Bench 4.1, FrontierCode-AA 2.0, AA-Briefcase, HLE-Diamond). Version stated on https://artificialanalysis.ai/models."
+    },
+    "doc-openai-gpt-6-luna": {
+      "url": "https://developers.openai.com/api/docs/models/gpt-6-luna",
+      "checkedOn": "2026-12-17",
+      "kind": "provider-doc",
+      "covers": "'Our most efficient model for focused, high-volume tasks.'"
+    },
+    "doc-anthropic-models": {
+      "url": "https://platform.claude.com/docs/en/about-claude/models/overview",
+      "checkedOn": "2026-12-17",
+      "kind": "provider-doc",
+      "covers": "Haiku 5.5: 'For high-volume, latency-sensitive tasks such as classification, extraction, and routing'."
+    },
+    "doc-google-gemini-3.1-flash-lite": {
+      "url": "https://aistudio.google.com/docs/models/gemini-3.1-flash-lite",
+      "checkedOn": "2026-12-17",
+      "kind": "provider-doc",
+      "covers": "'designed for high-volume agentic workflows, simple data extraction'; developer guide lists lightweight agentic tasks, data extraction, document summarization, model routing (as a classifier)."
+    },
+    "doc-google-gemini-3.8-flash": {
+      "url": "https://aistudio.google.com/docs/models/gemini-3.8-flash",
+      "checkedOn": "2026-12-17",
+      "kind": "provider-doc",
+      "covers": "'engineered for long-horizon software engineering, autonomous agents, and complex enterprise workflows'."
+    },
+    "doc-groq-gpt-oss-120b": {
+      "url": "https://console.groq.com/docs/model/openai/gpt-oss-120b",
+      "checkedOn": "2026-12-17",
+      "kind": "host-doc",
+      "covers": "Groq (host, not developer): 'Designed for high-capability agentic use'; use case 'High-Accuracy Mathematical & Coding Tasks'; prints self-reported SWE-Bench Verified 62.4%."
+    },
+    "doc-groq-gpt-oss-20b": {
+      "url": "https://console.groq.com/docs/model/openai/gpt-oss-20b",
+      "checkedOn": "2026-12-17",
+      "kind": "host-doc",
+      "covers": "Groq (host, not developer): 'Optimized for cost-efficient deployment and agentic workflows'; prints self-reported SWE-Bench Verified 60.7%."
+    }
+  },
+  "placements": [
+    {
+      "providerId": "openai",
+      "modelId": "gpt-6.3-astra",
+      "displayName": "GPT-6.3 Astra",
+      "ratings": {
+        "chat": {
+          "tier": "frontier",
+          "basis": "benchmark",
+          "evidence": [
+            {
+              "source": "arena-text",
+              "metric": "Arena rating",
+              "value": 1549
+            }
+          ]
+        },
+        "classification_extraction": {
+          "tier": "frontier",
+          "basis": "proxy-benchmark",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 64
+            }
+          ]
+        },
+        "summarisation": {
+          "tier": "frontier",
+          "basis": "benchmark",
+          "evidence": [
+            {
+              "source": "arena-text-longer-query",
+              "metric": "Arena rating",
+              "value": 1531
+            }
+          ]
+        },
+        "code_generation": {
+          "tier": "frontier",
+          "basis": "benchmark",
+          "evidence": [
+            {
+              "source": "arena-text-coding",
+              "metric": "Arena rating",
+              "value": 1581
+            },
+            {
+              "source": "arena-webdev",
+              "metric": "Arena rating",
+              "value": 1949
+            }
+          ]
+        },
+        "rag_qa": {
+          "tier": "frontier",
+          "basis": "benchmark",
+          "evidence": [
+            {
+              "source": "arena-text-longer-query",
+              "metric": "Arena rating",
+              "value": 1531
+            },
+            {
+              "source": "arena-text-instruction-following",
+              "metric": "Arena rating",
+              "value": 1523
+            }
+          ]
+        },
+        "agentic": {
+          "tier": "frontier",
+          "basis": "benchmark",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2",
+              "value": 64
+            }
+          ]
+        }
+      }
+    },
+    {
+      "providerId": "openai",
+      "modelId": "gpt-6.2-sol",
+      "displayName": "GPT-6.2 Sol",
+      "ratings": {
+        "chat": {
+          "tier": "frontier",
+          "basis": "proxy-benchmark",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 57
+            }
+          ]
+        },
+        "classification_extraction": {
+          "tier": "frontier",
+          "basis": "proxy-benchmark",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 57
+            }
+          ]
+        },
+        "summarisation": {
+          "tier": "frontier",
+          "basis": "proxy-benchmark",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 57
+            }
+          ]
+        },
+        "code_generation": {
+          "tier": "frontier",
+          "basis": "proxy-benchmark",
+          "evidence": [
+            {
+              "source": "arena-webdev",
+              "metric": "Arena rating",
+              "value": 1755
+            },
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 57
+            }
+          ]
+        },
+        "rag_qa": {
+          "tier": "frontier",
+          "basis": "proxy-benchmark",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 57
+            }
+          ]
+        },
+        "agentic": {
+          "tier": "frontier",
+          "basis": "benchmark",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2",
+              "value": 57
+            }
+          ]
+        }
+      },
+      "note": "Arena Text coding lists 'GPT-6.1 Sol', a different version; not used."
+    },
+    {
+      "providerId": "openai",
+      "modelId": "gpt-6-luna",
+      "displayName": "GPT-6 Luna",
+      "ratings": {
+        "chat": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 28
+            }
+          ]
+        },
+        "classification_extraction": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 28
+            }
+          ]
+        },
+        "summarisation": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 28
+            }
+          ]
+        },
+        "code_generation": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 28
+            }
+          ]
+        },
+        "rag_qa": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 28
+            }
+          ]
+        },
+        "agentic": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2",
+              "value": 28
+            }
+          ]
+        }
+      }
+    },
+    {
+      "providerId": "openai",
+      "modelId": "gpt-6.1-terra",
+      "displayName": "GPT-6.1 Terra",
+      "ratings": {
+        "chat": {
+          "tier": "strong",
+          "basis": "proxy-benchmark",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 51
+            }
+          ]
+        },
+        "classification_extraction": {
+          "tier": "strong",
+          "basis": "proxy-benchmark",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 51
+            }
+          ]
+        },
+        "summarisation": {
+          "tier": "strong",
+          "basis": "proxy-benchmark",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 51
+            }
+          ]
+        },
+        "code_generation": {
+          "tier": "strong",
+          "basis": "proxy-benchmark",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 51
+            }
+          ]
+        },
+        "rag_qa": {
+          "tier": "strong",
+          "basis": "proxy-benchmark",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 51
+            }
+          ]
+        },
+        "agentic": {
+          "tier": "strong",
+          "basis": "benchmark",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2",
+              "value": 51
+            }
+          ]
+        }
+      }
+    },
+    {
+      "providerId": "anthropic",
+      "modelId": "claude-fable-5-2",
+      "displayName": "Claude Fable 5.2",
+      "ratings": {
+        "chat": {
+          "tier": "frontier",
+          "basis": "benchmark",
+          "evidence": [
+            {
+              "source": "arena-text",
+              "metric": "Arena rating",
+              "value": 1507
+            }
+          ]
+        },
+        "classification_extraction": {
+          "tier": "frontier",
+          "basis": "proxy-benchmark",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 65
+            }
+          ]
+        },
+        "summarisation": {
+          "tier": "frontier",
+          "basis": "benchmark",
+          "evidence": [
+            {
+              "source": "arena-text-longer-query",
+              "metric": "Arena rating",
+              "value": 1517
+            }
+          ]
+        },
+        "code_generation": {
+          "tier": "frontier",
+          "basis": "proxy-benchmark",
+          "evidence": [
+            {
+              "source": "arena-webdev",
+              "metric": "Arena rating",
+              "value": 1817
+            },
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 65
+            }
+          ]
+        },
+        "rag_qa": {
+          "tier": "frontier",
+          "basis": "benchmark",
+          "evidence": [
+            {
+              "source": "arena-text-longer-query",
+              "metric": "Arena rating",
+              "value": 1517
+            },
+            {
+              "source": "arena-text-instruction-following",
+              "metric": "Arena rating",
+              "value": 1501
+            }
+          ]
+        },
+        "agentic": {
+          "tier": "frontier",
+          "basis": "benchmark",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2",
+              "value": 65
+            }
+          ]
+        }
+      }
+    },
+    {
+      "providerId": "anthropic",
+      "modelId": "claude-sonnet-5-5",
+      "displayName": "Claude Sonnet 5.5",
+      "ratings": {
+        "chat": {
+          "tier": "strong",
+          "basis": "proxy-benchmark",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 55
+            }
+          ]
+        },
+        "classification_extraction": {
+          "tier": "strong",
+          "basis": "proxy-benchmark",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 55
+            }
+          ]
+        },
+        "summarisation": {
+          "tier": "strong",
+          "basis": "proxy-benchmark",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 55
+            }
+          ]
+        },
+        "code_generation": {
+          "tier": "strong",
+          "basis": "proxy-benchmark",
+          "evidence": [
+            {
+              "source": "arena-webdev",
+              "metric": "Arena rating",
+              "value": 1771
+            },
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 55
+            }
+          ]
+        },
+        "rag_qa": {
+          "tier": "strong",
+          "basis": "proxy-benchmark",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 55
+            }
+          ]
+        },
+        "agentic": {
+          "tier": "strong",
+          "basis": "benchmark",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2",
+              "value": 55
+            }
+          ]
+        }
+      }
+    },
+    {
+      "providerId": "anthropic",
+      "modelId": "claude-haiku-5-5",
+      "displayName": "Claude Haiku 5.5",
+      "ratings": {
+        "chat": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 37
+            }
+          ]
+        },
+        "classification_extraction": {
+          "tier": "basic",
+          "basis": "provider-doc",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 37
+            },
+            {
+              "source": "doc-anthropic-models",
+              "metric": "provider states intended use"
+            }
+          ]
+        },
+        "summarisation": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 37
+            }
+          ]
+        },
+        "code_generation": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 37
+            }
+          ]
+        },
+        "rag_qa": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 37
+            }
+          ]
+        },
+        "agentic": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2",
+              "value": 37
+            }
+          ]
+        }
+      }
+    },
+    {
+      "providerId": "anthropic",
+      "modelId": "claude-opus-5-5",
+      "displayName": "Claude Opus 5.5",
+      "ratings": {
+        "chat": {
+          "tier": "frontier",
+          "basis": "benchmark",
+          "evidence": [
+            {
+              "source": "arena-text",
+              "metric": "Arena rating",
+              "value": 1504
+            }
+          ]
+        },
+        "classification_extraction": {
+          "tier": "frontier",
+          "basis": "proxy-benchmark",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 59
+            }
+          ]
+        },
+        "summarisation": {
+          "tier": "frontier",
+          "basis": "benchmark",
+          "evidence": [
+            {
+              "source": "arena-text-longer-query",
+              "metric": "Arena rating",
+              "value": 1521
+            }
+          ]
+        },
+        "code_generation": {
+          "tier": "frontier",
+          "basis": "benchmark",
+          "evidence": [
+            {
+              "source": "arena-text-coding",
+              "metric": "Arena rating",
+              "value": 1543
+            },
+            {
+              "source": "arena-webdev",
+              "metric": "Arena rating",
+              "value": 1818
+            }
+          ]
+        },
+        "rag_qa": {
+          "tier": "frontier",
+          "basis": "benchmark",
+          "evidence": [
+            {
+              "source": "arena-text-longer-query",
+              "metric": "Arena rating",
+              "value": 1521
+            },
+            {
+              "source": "arena-text-instruction-following",
+              "metric": "Arena rating",
+              "value": 1513
+            }
+          ]
+        },
+        "agentic": {
+          "tier": "frontier",
+          "basis": "benchmark",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2",
+              "value": 59
+            }
+          ]
+        }
+      }
+    },
+    {
+      "providerId": "google",
+      "modelId": "gemini-4-carbon",
+      "displayName": "Gemini 4 Carbon",
+      "ratings": {
+        "chat": {
+          "tier": "frontier",
+          "basis": "benchmark",
+          "evidence": [
+            {
+              "source": "arena-text",
+              "metric": "Arena rating",
+              "value": 1528
+            }
+          ]
+        },
+        "classification_extraction": {
+          "tier": "frontier",
+          "basis": "proxy-benchmark",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 60
+            }
+          ]
+        },
+        "summarisation": {
+          "tier": "frontier",
+          "basis": "benchmark",
+          "evidence": [
+            {
+              "source": "arena-text-longer-query",
+              "metric": "Arena rating",
+              "value": 1550
+            }
+          ]
+        },
+        "code_generation": {
+          "tier": "frontier",
+          "basis": "benchmark",
+          "evidence": [
+            {
+              "source": "arena-text-coding",
+              "metric": "Arena rating",
+              "value": 1557
+            },
+            {
+              "source": "arena-webdev",
+              "metric": "Arena rating",
+              "value": 1758
+            }
+          ]
+        },
+        "rag_qa": {
+          "tier": "frontier",
+          "basis": "benchmark",
+          "evidence": [
+            {
+              "source": "arena-text-longer-query",
+              "metric": "Arena rating",
+              "value": 1550
+            },
+            {
+              "source": "arena-text-instruction-following",
+              "metric": "Arena rating",
+              "value": 1535
+            }
+          ]
+        },
+        "agentic": {
+          "tier": "frontier",
+          "basis": "benchmark",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2",
+              "value": 60
+            }
+          ]
+        }
+      }
+    },
+    {
+      "providerId": "google",
+      "modelId": "gemini-4-hydrogen",
+      "displayName": "Gemini 4 Hydrogen",
+      "ratings": {
+        "chat": {
+          "tier": "strong",
+          "basis": "benchmark",
+          "evidence": [
+            {
+              "source": "arena-text",
+              "metric": "Arena rating",
+              "value": 1495
+            }
+          ]
+        },
+        "classification_extraction": {
+          "tier": "strong",
+          "basis": "proxy-benchmark",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 54
+            }
+          ]
+        },
+        "summarisation": {
+          "tier": "frontier",
+          "basis": "benchmark",
+          "evidence": [
+            {
+              "source": "arena-text-longer-query",
+              "metric": "Arena rating",
+              "value": 1514
+            }
+          ]
+        },
+        "code_generation": {
+          "tier": "strong",
+          "basis": "proxy-benchmark",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 54
+            }
+          ]
+        },
+        "rag_qa": {
+          "tier": "frontier",
+          "basis": "benchmark",
+          "evidence": [
+            {
+              "source": "arena-text-longer-query",
+              "metric": "Arena rating",
+              "value": 1514
+            },
+            {
+              "source": "arena-text-instruction-following",
+              "metric": "Arena rating",
+              "value": 1498
+            }
+          ]
+        },
+        "agentic": {
+          "tier": "strong",
+          "basis": "benchmark",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2",
+              "value": 54
+            }
+          ]
+        }
+      }
+    },
+    {
+      "providerId": "google",
+      "modelId": "gemini-3.1-flash-lite",
+      "displayName": "Gemini 3.1 Flash-Lite",
+      "ratings": {
+        "chat": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": []
+        },
+        "classification_extraction": {
+          "tier": "basic",
+          "basis": "provider-doc",
+          "evidence": [
+            {
+              "source": "doc-google-gemini-3.1-flash-lite",
+              "metric": "provider states intended use"
+            }
+          ]
+        },
+        "summarisation": {
+          "tier": "basic",
+          "basis": "provider-doc",
+          "evidence": [
+            {
+              "source": "doc-google-gemini-3.1-flash-lite",
+              "metric": "provider states intended use"
+            }
+          ]
+        },
+        "code_generation": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": []
+        },
+        "rag_qa": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": []
+        },
+        "agentic": {
+          "tier": "basic",
+          "basis": "provider-doc",
+          "evidence": [
+            {
+              "source": "doc-google-gemini-3.1-flash-lite",
+              "metric": "provider states intended use"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "providerId": "google",
+      "modelId": "gemini-4-neon",
+      "displayName": "Gemini 4 Neon",
+      "ratings": {
+        "chat": {
+          "tier": "frontier",
+          "basis": "benchmark",
+          "evidence": [
+            {
+              "source": "arena-text",
+              "metric": "Arena rating",
+              "value": 1511
+            }
+          ]
+        },
+        "classification_extraction": {
+          "tier": "frontier",
+          "basis": "proxy-benchmark",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 62
+            }
+          ]
+        },
+        "summarisation": {
+          "tier": "frontier",
+          "basis": "benchmark",
+          "evidence": [
+            {
+              "source": "arena-text-longer-query",
+              "metric": "Arena rating",
+              "value": 1529
+            }
+          ]
+        },
+        "code_generation": {
+          "tier": "frontier",
+          "basis": "benchmark",
+          "evidence": [
+            {
+              "source": "arena-text-coding",
+              "metric": "Arena rating",
+              "value": 1553
+            },
+            {
+              "source": "arena-webdev",
+              "metric": "Arena rating",
+              "value": 1758
+            }
+          ]
+        },
+        "rag_qa": {
+          "tier": "frontier",
+          "basis": "benchmark",
+          "evidence": [
+            {
+              "source": "arena-text-longer-query",
+              "metric": "Arena rating",
+              "value": 1529
+            },
+            {
+              "source": "arena-text-instruction-following",
+              "metric": "Arena rating",
+              "value": 1514
+            }
+          ]
+        },
+        "agentic": {
+          "tier": "frontier",
+          "basis": "benchmark",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2",
+              "value": 62
+            }
+          ]
+        }
+      }
+    },
+    {
+      "providerId": "google",
+      "modelId": "gemini-3.8-flash",
+      "displayName": "Gemini 3.8 Flash",
+      "ratings": {
+        "chat": {
+          "tier": "strong",
+          "basis": "benchmark",
+          "evidence": [
+            {
+              "source": "arena-text",
+              "metric": "Arena rating",
+              "value": 1496
+            }
+          ]
+        },
+        "classification_extraction": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": []
+        },
+        "summarisation": {
+          "tier": "frontier",
+          "basis": "benchmark",
+          "evidence": [
+            {
+              "source": "arena-text-longer-query",
+              "metric": "Arena rating",
+              "value": 1512
+            }
+          ]
+        },
+        "code_generation": {
+          "tier": "basic",
+          "basis": "provider-doc",
+          "evidence": [
+            {
+              "source": "doc-google-gemini-3.8-flash",
+              "metric": "provider states intended use"
+            }
+          ]
+        },
+        "rag_qa": {
+          "tier": "frontier",
+          "basis": "benchmark",
+          "evidence": [
+            {
+              "source": "arena-text-longer-query",
+              "metric": "Arena rating",
+              "value": 1512
+            },
+            {
+              "source": "arena-text-instruction-following",
+              "metric": "Arena rating",
+              "value": 1493
+            }
+          ]
+        },
+        "agentic": {
+          "tier": "basic",
+          "basis": "provider-doc",
+          "evidence": [
+            {
+              "source": "doc-google-gemini-3.8-flash",
+              "metric": "provider states intended use"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "providerId": "mistral",
+      "modelId": "mistral-large-4-0",
+      "displayName": "Mistral Large 4",
+      "ratings": {
+        "chat": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 26
+            }
+          ]
+        },
+        "classification_extraction": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 26
+            }
+          ]
+        },
+        "summarisation": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 26
+            }
+          ]
+        },
+        "code_generation": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 26
+            }
+          ]
+        },
+        "rag_qa": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 26
+            }
+          ]
+        },
+        "agentic": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2",
+              "value": 26
+            }
+          ]
+        }
+      }
+    },
+    {
+      "providerId": "mistral",
+      "modelId": "mistral-small-4-0-26-03",
+      "displayName": "Mistral Small 4",
+      "ratings": {
+        "chat": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 4
+            }
+          ]
+        },
+        "classification_extraction": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 4
+            }
+          ]
+        },
+        "summarisation": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 4
+            }
+          ]
+        },
+        "code_generation": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 4
+            }
+          ]
+        },
+        "rag_qa": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 4
+            }
+          ]
+        },
+        "agentic": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2",
+              "value": 4
+            }
+          ]
+        }
+      }
+    },
+    {
+      "providerId": "mistral",
+      "modelId": "ministral-3-3b-25-12",
+      "displayName": "Ministral 3 (3B)",
+      "ratings": {
+        "chat": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": []
+        },
+        "classification_extraction": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": []
+        },
+        "summarisation": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": []
+        },
+        "code_generation": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": []
+        },
+        "rag_qa": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": []
+        },
+        "agentic": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "providerId": "mistral",
+      "modelId": "ministral-3-14b-25-12",
+      "displayName": "Ministral 3 (14B)",
+      "ratings": {
+        "chat": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": []
+        },
+        "classification_extraction": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": []
+        },
+        "summarisation": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": []
+        },
+        "code_generation": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": []
+        },
+        "rag_qa": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": []
+        },
+        "agentic": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "providerId": "deepseek",
+      "modelId": "deepseek-v4-pro",
+      "displayName": "DeepSeek V4 Pro",
+      "ratings": {
+        "chat": {
+          "tier": "strong",
+          "basis": "benchmark",
+          "evidence": [
+            {
+              "source": "arena-text",
+              "metric": "Arena rating",
+              "value": 1458
+            }
+          ]
+        },
+        "classification_extraction": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 23
+            }
+          ]
+        },
+        "summarisation": {
+          "tier": "strong",
+          "basis": "benchmark",
+          "evidence": [
+            {
+              "source": "arena-text-longer-query",
+              "metric": "Arena rating",
+              "value": 1472
+            }
+          ]
+        },
+        "code_generation": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 23
+            }
+          ]
+        },
+        "rag_qa": {
+          "tier": "strong",
+          "basis": "benchmark",
+          "evidence": [
+            {
+              "source": "arena-text-longer-query",
+              "metric": "Arena rating",
+              "value": 1472
+            },
+            {
+              "source": "arena-text-instruction-following",
+              "metric": "Arena rating",
+              "value": 1453
+            }
+          ]
+        },
+        "agentic": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2",
+              "value": 23
+            }
+          ]
+        }
+      },
+      "note": "Arena lists 'DeepSeek-V4-Pro' without a version suffix; the catalogue model is DeepSeek-V4-Pro-0813. Assumed to be the same model. Its AA score (23) is far below DeepSeek V4.1 Flash (41), which is unexpected; recorded as read."
+    },
+    {
+      "providerId": "deepseek",
+      "modelId": "deepseek-flash",
+      "displayName": "DeepSeek Flash",
+      "ratings": {
+        "chat": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 41
+            }
+          ]
+        },
+        "classification_extraction": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 41
+            }
+          ]
+        },
+        "summarisation": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 41
+            }
+          ]
+        },
+        "code_generation": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": [
+            {
+              "source": "arena-webdev",
+              "metric": "Arena rating",
+              "value": 1710
+            },
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 41
+            }
+          ]
+        },
+        "rag_qa": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 41
+            }
+          ]
+        },
+        "agentic": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2",
+              "value": 41
+            }
+          ]
+        }
+      },
+      "note": "Catalogue model is DeepSeek-V4.1-Flash-1214. Arena Text 'DeepSeek-V4-Flash' (no 4.1) is a different version and is NOT used. WebDev 'DeepSeek-V4.1-Flash-20261214' is an exact match."
+    },
+    {
+      "providerId": "groq",
+      "modelId": "openai/gpt-oss-120b",
+      "displayName": "GPT-OSS 120B (on Groq)",
+      "ratings": {
+        "chat": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 4
+            }
+          ]
+        },
+        "classification_extraction": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 4
+            }
+          ]
+        },
+        "summarisation": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 4
+            }
+          ]
+        },
+        "code_generation": {
+          "tier": "basic",
+          "basis": "provider-doc",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 4
+            },
+            {
+              "source": "doc-groq-gpt-oss-120b",
+              "metric": "provider states intended use"
+            }
+          ]
+        },
+        "rag_qa": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2 (general proxy)",
+              "value": 4
+            }
+          ]
+        },
+        "agentic": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": [
+            {
+              "source": "aa-intelligence-index",
+              "metric": "Intelligence Index v5.0.2",
+              "value": 4
+            }
+          ]
+        }
+      },
+      "note": "Groq pages print self-reported SWE-Bench Verified scores; harness and date are not stated, so they are not compared with leaderboard numbers. AA score 4 read from the leaderboard; treated as below threshold."
+    },
+    {
+      "providerId": "groq",
+      "modelId": "openai/gpt-oss-20b",
+      "displayName": "GPT-OSS 20B (on Groq)",
+      "ratings": {
+        "chat": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": []
+        },
+        "classification_extraction": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": []
+        },
+        "summarisation": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": []
+        },
+        "code_generation": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": []
+        },
+        "rag_qa": {
+          "tier": null,
+          "basis": "unknown",
+          "evidence": []
+        },
+        "agentic": {
+          "tier": "basic",
+          "basis": "provider-doc",
+          "evidence": [
+            {
+              "source": "doc-groq-gpt-oss-20b",
+              "metric": "provider states intended use"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
