@@ -2,7 +2,7 @@ import { WorkloadInput } from "@/components/workload-form";
 import { loadModelOptions } from "./_catalog/load-model-options";
 
 export default async function Home() {
-  const { options, source } = await loadModelOptions();
+  const modelOptions = await loadModelOptions();
 
   return (
     <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
@@ -17,17 +17,7 @@ export default async function Home() {
         </p>
       </header>
 
-      {source === "placeholder" ? (
-        <p
-          role="note"
-          className="mb-6 rounded-md border border-dashed border-purple-500 bg-purple-50 p-3 text-sm text-purple-950"
-        >
-          <strong>Development only:</strong> the model list uses placeholder models, not real
-          ones. This notice and these models never appear in production builds.
-        </p>
-      ) : null}
-
-      <WorkloadInput modelOptions={options} />
+      <WorkloadInput modelOptions={modelOptions} />
     </main>
   );
 }

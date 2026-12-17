@@ -155,7 +155,8 @@ export function WorkloadLineFields({
               <option value="">{providerId ? "Select a model" : "Select a provider first"}</option>
               {models.map((model) => (
                 <option key={model.modelId} value={model.modelId}>
-                  {model.displayName} ({SIZE_CLASS_LABELS[model.sizeClass]})
+                  {model.displayName}
+                  {model.sizeClass ? ` (${SIZE_CLASS_LABELS[model.sizeClass]})` : ""}
                 </option>
               ))}
             </select>

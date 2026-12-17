@@ -1,17 +1,16 @@
 import { z } from "zod";
-import { ModelPricingSchema, PROVIDER_IDS, type ProviderId } from "@/domain";
+import { ModelPricingSchema, ModelSizeClassSchema, PROVIDER_IDS, type ProviderId } from "@/domain";
 
 /**
- * The slice of the model catalogue the workload form needs. Derived from `ModelPricingSchema`, so
- * a real `ModelCatalog` (an array of `ModelPricing`) is assignable to `readonly ModelOption[]`
- * without any mapping or form changes.
+ * The slice of the model catalogue the workload form needs, derived from `ModelPricingSchema`.
+ * `sizeClass` is nullable here: a provider can list models beyond its flagship / mid / smallest
+ * picks, and users must still be able to select the model they run today.
  */
 export const ModelOptionSchema = ModelPricingSchema.pick({
   providerId: true,
   modelId: true,
   displayName: true,
-  sizeClass: true,
-});
+}).extend({ sizeClass: ModelSizeClassSchema.nullable() });
 export type ModelOption = z.infer<typeof ModelOptionSchema>;
 
 export const PROVIDER_LABELS: Readonly<Record<ProviderId, string>> = {
