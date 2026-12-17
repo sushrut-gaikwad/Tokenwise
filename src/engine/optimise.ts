@@ -19,7 +19,9 @@ import {
   type EngineCatalog,
   type EngineModel,
   type Price,
+  type QualityTierEntry,
   type QualityTierTable,
+  type TierBasis,
 } from "./types";
 import { dedupeWarnings, type EngineWarning } from "./warnings";
 
@@ -69,6 +71,8 @@ export interface ModelOptionResult {
   isCurrent: boolean;
   /** Tier for this line's task type, `null` if unrated (only possible for the current model). */
   tier: QualityTier | null;
+  /** How the tier was justified; `null` if unrated. */
+  tierBasis: TierBasis | null;
   /** All requests on this model at list price, before any lever. */
   listMonthlyUsd: number;
   /** After caching and batch, before commitment. */
@@ -178,9 +182,17 @@ function leverPhrase(levers: LeverSavings): string {
   return parts.join(" and ");
 }
 
-function tierFor(tiers: Map<string, QualityTier>, model: EngineModel, line: WorkloadLine): QualityTier | null {
+type TierMap = Map<string, QualityTierEntry>;
+
+function ratingFor(tiers: TierMap, model: EngineModel, line: WorkloadLine): QualityTierEntry | null {
   return tiers.get(`${modelKey(model)}/${line.taskType}`) ?? null;
 }
+
+const BASIS_NOTE: Record<TierBasis, string | null> = {
+  benchmark: null,
+  "proxy-benchmark": "rating based on a general-capability index, not a task-specific benchmark",
+  "provider-doc": "rating based on the provider's own documentation",
+};
 
 function hasDerivedPrice(allocations: readonly AllocationResult[]): boolean {
   return allocations.some((a) => a.pricesUsed.some((p) => p.provenance === "derived"));
@@ -190,14 +202,16 @@ function tradeOffFor(
   strategy: Strategy,
   current: EngineModel,
   stay: Strategy,
-  tier: QualityTier | null,
+  rating: QualityTierEntry | null,
   line: WorkloadLine,
 ): string {
   const model = strategy.allocations[0]?.model ?? current;
   if (strategy.kind === "stay") {
     return "Your current model: no migration work or quality risk.";
   }
-  const parts: string[] = [`Rated ${tier ?? "unrated"} for ${TASK_TYPE_LABELS[line.taskType].toLowerCase()}`];
+  const parts: string[] = [`Rated ${rating?.tier ?? "unrated"} for ${TASK_TYPE_LABELS[line.taskType].toLowerCase()}`];
+  const basisNote = rating ? BASIS_NOTE[rating.basis] : null;
+  if (basisNote) parts.push(basisNote);
   parts.push(
     strategy.finalCostUsd < stay.finalCostUsd
       ? "cheaper than your current model with the same levers"
@@ -218,7 +232,7 @@ function toOption(
   strategy: Strategy,
   current: EngineModel,
   stay: Strategy,
-  tier: QualityTier | null,
+  rating: QualityTierEntry | null,
   line: WorkloadLine,
   baselineMonthlyUsd: number,
 ): ModelOptionResult {
@@ -228,11 +242,12 @@ function toOption(
     modelId: model.modelId,
     displayName: model.displayName,
     isCurrent: strategy.kind === "stay",
-    tier,
+    tier: rating?.tier ?? null,
+    tierBasis: rating?.basis ?? null,
     listMonthlyUsd: strategy.listCostUsd,
     optimisedMonthlyUsd: strategy.finalCostUsd,
     savingsVsBaselineMonthlyUsd: baselineMonthlyUsd - strategy.finalCostUsd,
-    tradeOff: tradeOffFor(strategy, current, stay, tier, line),
+    tradeOff: tradeOffFor(strategy, current, stay, rating, line),
   };
 }
 
@@ -281,7 +296,7 @@ function assertFinite(values: Record<string, number>, lineId: string): void {
 function optimiseLine(
   line: WorkloadLine,
   catalog: EngineCatalog,
-  tiers: Map<string, QualityTier>,
+  tiers: TierMap,
   assumptions: EngineAssumptions,
 ): LineResult {
   const current = catalog.models.find(
@@ -306,7 +321,7 @@ function optimiseLine(
   const baselineMonthlyUsd = stay.listCostUsd;
 
   // Eligibility: fits the request, rated for this task type, meets the quality requirement.
-  const eligible: Array<{ model: EngineModel; tier: QualityTier }> = [];
+  const eligible: Array<{ model: EngineModel; rating: QualityTierEntry }> = [];
   let unrated = 0;
   let contextRejected = 0;
   for (const model of catalog.models) {
@@ -315,12 +330,12 @@ function optimiseLine(
       contextRejected += 1;
       continue;
     }
-    const tier = tierFor(tiers, model, line);
-    if (tier === null) {
+    const rating = ratingFor(tiers, model, line);
+    if (rating === null) {
       unrated += 1;
       continue;
     }
-    if (tierMeetsRequirement(tier, line.qualityRequirement)) eligible.push({ model, tier });
+    if (tierMeetsRequirement(rating.tier, line.qualityRequirement)) eligible.push({ model, rating });
   }
 
   const taskLabel = TASK_TYPE_LABELS[line.taskType].toLowerCase();
@@ -397,7 +412,20 @@ function optimiseLine(
   warnings.push(...derivedPriceWarnings(chosen.allocations, line.id));
 
   // Options: top three rated alternatives by optimised cost; the current model is always offered.
-  const tierByKey = new Map(eligible.map(({ model, tier }) => [modelKey(model), tier] as const));
+  const ratingByKey = new Map(eligible.map(({ model, rating }) => [modelKey(model), rating] as const));
+  const chosenRating = chosen.target ? ratingByKey.get(modelKey(chosen.target)) : undefined;
+  if (chosen.target && chosenRating?.basis === "proxy-benchmark") {
+    add({
+      code: "tier-from-proxy",
+      message: `${chosen.target.displayName}'s ${taskLabel} rating comes from a general-capability index, not a ${taskLabel}-specific benchmark. Test it on your own prompts before switching.`,
+    });
+  }
+  if (chosen.target && chosenRating?.basis === "provider-doc") {
+    add({
+      code: "tier-from-provider-doc",
+      message: `${chosen.target.displayName}'s ${taskLabel} rating comes from the provider's own documentation, not an independent benchmark.`,
+    });
+  }
   const topOptions = [...downgrades]
     .sort(compareStrategies)
     .slice(0, 3)
@@ -406,12 +434,12 @@ function optimiseLine(
         strategy,
         current,
         stay,
-        strategy.target ? (tierByKey.get(modelKey(strategy.target)) ?? null) : null,
+        strategy.target ? (ratingByKey.get(modelKey(strategy.target)) ?? null) : null,
         line,
         baselineMonthlyUsd,
       ),
     );
-  const currentOption = toOption(stay, current, stay, tierFor(tiers, current, line), line, baselineMonthlyUsd);
+  const currentOption = toOption(stay, current, stay, ratingFor(tiers, current, line), line, baselineMonthlyUsd);
 
   const result: LineResult = {
     lineId: line.id,
@@ -434,7 +462,7 @@ function optimiseLine(
       listMonthlyUsd: strategy.listCostUsd,
       optimisedMonthlyUsd: strategy.finalCostUsd,
     })),
-    explanation: explain(chosen, current, levers, line, tierByKey, assumptions, eligible.length),
+    explanation: explain(chosen, current, levers, line, ratingByKey, assumptions, eligible.length),
     warnings: dedupeWarnings(warnings),
   };
   assertFinite(
@@ -453,7 +481,7 @@ function explain(
   current: EngineModel,
   levers: LeverSavings,
   line: WorkloadLine,
-  tierByKey: Map<string, QualityTier>,
+  ratingByKey: TierMap,
   assumptions: EngineAssumptions,
   eligibleCount: number,
 ): string {
@@ -461,7 +489,7 @@ function explain(
   const task = TASK_TYPE_LABELS[line.taskType].toLowerCase();
   const requirement = QUALITY_REQUIREMENT_LABELS[line.qualityRequirement];
   const target = chosen.target;
-  const tier = target ? tierByKey.get(modelKey(target)) : undefined;
+  const tier = target ? ratingByKey.get(modelKey(target))?.tier : undefined;
 
   if (chosen.kind === "downgrade" && target) {
     return `Switch to ${target.displayName}, rated ${tier} for ${task}, which meets “${requirement}”${leverText ? `, and apply ${leverText}` : ""}.`;
@@ -492,8 +520,8 @@ export function optimiseWorkload(
   const validTiers = QualityTierTableSchema.parse(tiers);
   const assumptions = EngineAssumptionsSchema.parse(assumptionsInput);
 
-  const tierMap = new Map(
-    validTiers.map((row) => [`${row.providerId}/${row.modelId}/${row.taskType}`, row.tier] as const),
+  const tierMap: TierMap = new Map(
+    validTiers.map((row) => [`${row.providerId}/${row.modelId}/${row.taskType}`, row] as const),
   );
   const lines = validWorkload.lines.map((line) => optimiseLine(line, validCatalog, tierMap, assumptions));
 

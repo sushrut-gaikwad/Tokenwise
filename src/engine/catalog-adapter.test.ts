@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import rawCatalog from "@/data/pricing-catalog.json";
 import { normaliseCatalog } from "./catalog-adapter";
-import { optimiseWorkload } from "./optimise";
-import { PRODUCTION_CATALOG, PRODUCTION_QUALITY_TIERS } from "./production-inputs";
 import type { EngineModel } from "./types";
 
 const catalog = normaliseCatalog(rawCatalog);
@@ -85,38 +83,5 @@ describe("normaliseCatalog (real pricing catalogue)", () => {
       providers: [{ ...rawCatalog.providers[0], providerId: "together" }],
     };
     expect(() => normaliseCatalog(unknownProvider)).toThrow(/No pricing rules/);
-  });
-});
-
-describe("production inputs", () => {
-  it("has no quality tiers yet, so the engine recommends no model change", () => {
-    expect(PRODUCTION_QUALITY_TIERS).toEqual([]);
-    const report = optimiseWorkload(
-      {
-        lines: [
-          {
-            id: "line-1",
-            providerId: "anthropic",
-            modelId: "claude-fable-5-2",
-            requestsPerMonth: 40_000,
-            avgInputTokens: 3_000,
-            avgOutputTokens: 400,
-            taskType: "chat",
-            qualityRequirement: "good_enough",
-            cacheablePrefixShare: 0.6,
-            batchableShare: 0,
-          },
-        ],
-      },
-      PRODUCTION_CATALOG,
-      PRODUCTION_QUALITY_TIERS,
-    );
-    const line = report.lines[0];
-    expect(line?.strategy.kind).toBe("stay");
-    expect(line?.warnings.map((w) => w.code)).toContain("no-rated-alternatives");
-    // Baseline from the catalogue's verified Fable 5.2 prices ($8 in / $40 out):
-    // 40,000 × (3000×8 + 400×40)/1M = 40,000 × 0.04 = 1600
-    expect(line?.baselineMonthlyUsd).toBeCloseTo(1600, 9);
-    expect(line?.leverSavingsMonthlyUsd.caching).toBeGreaterThan(0);
   });
 });

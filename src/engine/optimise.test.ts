@@ -80,6 +80,20 @@ describe("quality enforcement", () => {
   });
 });
 
+describe("rating evidence", () => {
+  it("exposes the tier basis and warns when a recommendation rests on a proxy", () => {
+    const r = run({}, [rate(STRONG, "chat", "strong", "proxy-benchmark")]);
+    expect(r.strategy.allocations[0]?.modelId).toBe(STRONG.modelId);
+    expect(r.topOptions[0]?.tierBasis).toBe("proxy-benchmark");
+    expect(r.topOptions[0]?.tradeOff).toContain("general-capability index");
+    expect(codes(r)).toContain("tier-from-proxy");
+  });
+
+  it("rejects a provider-doc rating above basic", () => {
+    expect(() => run({}, [rate(STRONG, "chat", "strong", "provider-doc")])).toThrow(ZodError);
+  });
+});
+
 describe("downgrade and routing are alternatives, never added", () => {
   const tiers = [rate(STRONG, "chat", "strong")];
 

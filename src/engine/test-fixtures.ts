@@ -139,13 +139,19 @@ export const FIXTURE_CATALOG: EngineCatalog = {
   models: [FRONTIER, STRONG, BASIC, NO_BATCH, LONG],
 };
 
-export function rate(model: EngineModel, taskType: TaskType, tier: QualityTier): QualityTierEntry {
+export function rate(
+  model: EngineModel,
+  taskType: TaskType,
+  tier: QualityTier,
+  basis: QualityTierEntry["basis"] = "benchmark",
+): QualityTierEntry {
   return {
     providerId: model.providerId,
     modelId: model.modelId,
     taskType,
     tier,
-    sourceUrl: "https://example.test/synthetic-fixture-rating",
+    basis,
+    sourceUrls: ["https://example.test/synthetic-fixture-rating"],
   };
 }
 

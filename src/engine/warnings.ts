@@ -11,6 +11,8 @@ export const WARNING_CODES = [
   "unrated-models-excluded",
   "context-incompatible-models-excluded",
   "routing-disabled-frontier",
+  "tier-from-proxy",
+  "tier-from-provider-doc",
   "model-change-raises-list-cost",
   "long-context-band",
   "lever-unavailable-long-context",

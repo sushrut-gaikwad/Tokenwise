@@ -1,6 +1,7 @@
 export * from "./types";
 export * from "./warnings";
 export { normaliseCatalog } from "./catalog-adapter";
+export { normaliseQualityTiers, TierAdapterError } from "./tier-adapter";
 export {
   estimateCacheHitRate,
   fitsContext,

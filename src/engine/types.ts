@@ -119,16 +119,30 @@ export const EngineCatalogSchema = z
 export type EngineCatalog = z.infer<typeof EngineCatalogSchema>;
 
 /**
+ * How a tier placement was justified (MODEL_TIERS.md rules): a task-specific benchmark, a
+ * general-capability index used as a proxy, or the provider's own documentation (basic only).
+ */
+export const TIER_BASES = ["benchmark", "proxy-benchmark", "provider-doc"] as const;
+export const TierBasisSchema = z.enum(TIER_BASES);
+export type TierBasis = z.infer<typeof TierBasisSchema>;
+
+/**
  * Quality placement of one model for one task type. Every entry must cite a public benchmark,
  * leaderboard or provider doc (see MODEL_TIERS.md). Injected into the engine; never guessed.
+ * Unknown placements are simply absent: an absent model is never eligible.
  */
-export const QualityTierEntrySchema = z.strictObject({
-  providerId: ProviderIdSchema,
-  modelId: ModelIdSchema,
-  taskType: TaskTypeSchema,
-  tier: QualityTierSchema,
-  sourceUrl: z.url(),
-});
+export const QualityTierEntrySchema = z
+  .strictObject({
+    providerId: ProviderIdSchema,
+    modelId: ModelIdSchema,
+    taskType: TaskTypeSchema,
+    tier: QualityTierSchema,
+    basis: TierBasisSchema,
+    sourceUrls: z.array(z.url()).min(1),
+  })
+  .refine((entry) => entry.basis !== "provider-doc" || entry.tier === "basic", {
+    message: "Provider documentation can only justify the basic tier",
+  });
 export type QualityTierEntry = z.infer<typeof QualityTierEntrySchema>;
 
 export const QualityTierTableSchema = z.array(QualityTierEntrySchema).superRefine((rows, ctx) => {

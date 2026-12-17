@@ -33,7 +33,8 @@ randomness (ESLint enforces this). Same input → same output.
 | ---------------------- | ----------------------------------------------------------------------- |
 | `types.ts`             | Engine pricing model, tier table and assumptions (Zod schemas)          |
 | `catalog-adapter.ts`   | `pricing-catalog.json` → engine pricing, with per-provider rules        |
-| `production-inputs.ts` | Production catalogue and the (currently empty) quality-tier table       |
+| `tier-adapter.ts`      | `quality-tiers.json` → tier table; unknown ratings dropped              |
+| `production-inputs.ts` | Production catalogue and quality-tier table, validated at load          |
 | `pricing.ts`           | Per-model, per-segment cost math: list price → caching → batch          |
 | `optimise.ts`          | Strategies, lever breakdown, options, explanations, totals              |
 | `warnings.ts`          | Structured caveats shown next to the numbers                            |
@@ -67,6 +68,9 @@ A model can replace the current one only if all of these hold:
 
 1. **It fits:** I + O ≤ context window, and O ≤ max output where the provider states one.
 2. **It's rated:** it has a quality tier for this line's task type in the injected tier table.
+   In production this comes from `src/data/quality-tiers.json` (rules in `MODEL_TIERS.md`).
+   Ratings marked unknown are dropped, so those models are never eligible for that task. The file
+   must be rated against the same pricing-catalogue version, or loading fails.
 3. **It's good enough:** that tier meets the line's requirement (frontier ⊇ strong ⊇ basic;
    `must_stay_frontier` needs frontier, `good_enough` needs strong or better,
    `cheapest_that_works` accepts basic).
@@ -192,7 +196,8 @@ batch. The line then carries a `model-change-raises-list-cost` warning; the sum 
 - chosen strategy and allocations (hit rate, cache lifetime, how batched requests are billed)
 - optimised cost and savings, before and after commitment
 - separate `downgrade`, `routing`, `caching`, `batch`, `commitment` savings
-- top 3 eligible alternatives (cost, tier, trade-off), plus the current model as a fallback
+- top 3 eligible alternatives (cost, tier, how the tier was justified, trade-off), plus the
+  current model as a fallback
 - all evaluated strategies
 - a one-sentence explanation
 - structured warnings
@@ -237,6 +242,9 @@ Other modelling choices:
   quality requirement. Routing is then a fixed blend of stay and downgrade, so its cost always
   lies between the two and it is never cheaper than the better of them. It is still evaluated and
   shown.
-- **No rated alternatives yet.** `PRODUCTION_QUALITY_TIERS` is empty until `MODEL_TIERS.md` has
-  sourced placements. Until then production reports recommend only caching, batch and commitment
-  on the current model.
+- **Rating evidence varies.** A tier can rest on a task-specific benchmark, on a general
+  capability index used as a proxy, or (basic tier only) on the provider's own documentation.
+  When a recommendation rests on a proxy or provider docs, the line carries a `tier-from-proxy`
+  or `tier-from-provider-doc` warning, and the option's trade-off says so.
+- **Unknown ratings exclude models.** Many models are unknown for many tasks (see
+  `MODEL_TIERS.md`), so the engine can't recommend them even when they are cheap.
