@@ -104,7 +104,7 @@ npm run dev         # local dev server
 npm run lint        # ESLint
 npm run typecheck   # tsc --noEmit
 npm run build       # production build
-npm test            # Vitest (to be added)
+npm test            # Vitest (unit tests)
 ```
 
 Run `npm run lint` and `npm run typecheck` before calling any change done.

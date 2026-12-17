@@ -1,0 +1,242 @@
+# Architecture
+
+> Sections marked `TODO` are not written yet. They will describe what is actually built.
+
+## System diagram
+
+TODO: Mermaid diagram once intake, results, storage and email exist.
+
+## Data flow: plain-English input → final report
+
+TODO: intake → review → engine → results → lead capture → shareable URL.
+
+## Why this stack
+
+TODO.
+
+## Keeping LLM cost and latency bounded
+
+TODO.
+
+## Handling 10,000 reports a day
+
+TODO.
+
+---
+
+## Cost engine
+
+Code: `src/engine/`. Pure TypeScript with no React, Next.js, LLM, database, network, clock or
+randomness (ESLint enforces this). Same input → same output.
+
+| File                   | Role                                                                    |
+| ---------------------- | ----------------------------------------------------------------------- |
+| `types.ts`             | Engine pricing model, tier table and assumptions (Zod schemas)          |
+| `catalog-adapter.ts`   | `pricing-catalog.json` → engine pricing, with per-provider rules        |
+| `production-inputs.ts` | Production catalogue and the (currently empty) quality-tier table       |
+| `pricing.ts`           | Per-model, per-segment cost math: list price → caching → batch          |
+| `optimise.ts`          | Strategies, lever breakdown, options, explanations, totals              |
+| `warnings.ts`          | Structured caveats shown next to the numbers                            |
+
+Entry point:
+
+```ts
+optimiseWorkload(workload, catalog, tiers, assumptions = DEFAULT_ASSUMPTIONS): OptimisationReport
+```
+
+All inputs are validated with Zod. Non-finite numbers and out-of-range values throw. Unknown
+models throw `EngineInputError`. All money is USD per month at full float64 precision; rounding
+happens only in the UI.
+
+### Notation (per workload line)
+
+| Symbol | Meaning                                        |
+| ------ | ---------------------------------------------- |
+| R      | requests per month                             |
+| I, O   | average input / output tokens per request      |
+| p      | repeated-prefix share of input (0–1)           |
+| b      | share of requests that can wait 24 h (0–1)     |
+| P      | cached prefix tokens per request = p · I       |
+| r      | requests sent to one model on this line        |
+
+Prices are USD per 1M tokens. `cost(tokens, price) = tokens × price / 1,000,000`.
+
+### Step 0: eligibility
+
+A model can replace the current one only if all of these hold:
+
+1. **It fits:** I + O ≤ context window, and O ≤ max output where the provider states one.
+2. **It's rated:** it has a quality tier for this line's task type in the injected tier table.
+3. **It's good enough:** that tier meets the line's requirement (frontier ⊇ strong ⊇ basic;
+   `must_stay_frontier` needs frontier, `good_enough` needs strong or better,
+   `cheapest_that_works` accepts basic).
+
+The current model is always kept as the baseline, even if the stated request exceeds its limits
+(that case gets a warning).
+
+### Step 1: price band and list cost
+
+If a model has a long-context band and I > its threshold, the **whole request** is billed at the
+long band (OpenAI > 272,000; Claude Haiku 5.5 > 100,000), as the providers state. Otherwise the
+standard band is used.
+
+```
+list per request = cost(I, input) + cost(O, output)
+baseline         = R × list per request   (current model, no levers)
+```
+
+### Step 2: prompt caching (on the model actually used)
+
+Caching counts only if P > 0, the band has cache prices, and P is at least the provider's minimum
+cacheable length.
+
+**Hit-rate estimate (an assumption, not a guarantee).** We assume requests are spread evenly over
+a 30-day month and share one prefix. The first request in each cache lifetime writes the cache;
+the others read it:
+
+```
+W = daysPerMonth × 1440 / ttlMinutes        (cache lifetimes per month)
+h = clamp(1 − W / r, 0, cacheHitRateCap)    (default cap 0.9)
+```
+
+**Cost per request** (`write` is the explicit write price, or the normal input price when the
+provider charges no write fee or doesn't state one):
+
+```
+cached = P × [h × read + (1 − h) × write] + (I − P) × input + O × output   (all ÷ 1M)
+```
+
+Every lifetime the provider offers is tried (e.g. Anthropic 5 min / 1 h, OpenAI 30 min / 12 h),
+and the cheapest is kept. If caching would cost at least as much as not caching (too few requests
+to pay for the writes), it isn't applied. So caching savings are never negative.
+
+### Step 3: batch, and its overlap with caching
+
+The batchable share b of requests is billed at the cheapest option the provider allows:
+
+| Option                    | When available                                                  |
+| ------------------------- | --------------------------------------------------------------- |
+| real-time (with caching)  | always (cost from step 2)                                       |
+| batch only                | provider has batch prices for this band                         |
+| batch + caching (stacked) | only where the provider documents that the two combine          |
+
+```
+final = r × [(1 − b) × cachedOrList + b × min(allowed options)]
+```
+
+Discounts that a provider doesn't document as combining are **never stacked**. Batch can't raise
+cost, because real-time is always an option.
+
+| Provider  | Batch × caching                                                            | Source            |
+| --------- | --------------------------------------------------------------------------- | ----------------- |
+| Anthropic | Stack: batch cache prices = cache prices × 0.5 (derived)                   | anthropic-pricing |
+| Google    | Stack: printed batch cached-input price, no write charge in batch jobs     | google-pricing, google-caching |
+| OpenAI    | Not stacked: catalogue has no batch cache-write prices for these models    | openai-pricing    |
+| Mistral   | Not stacked: compatibility not stated                                      | mistral-batch     |
+| Groq      | Not stacked: "The batch discount does not stack with prompt caching"       | groq-batch        |
+| DeepSeek  | No batch API                                                               | deepseek-pricing  |
+
+These rules were checked against the official pages on 2026-12-17.
+
+### Step 4: strategies are compared, never added
+
+Three kinds of strategy are evaluated, each through steps 1–3 with each model's own prices:
+
+- **Stay:** keep the current model (always available, so a recommendation is never worse than
+  today).
+- **Downgrade:** move all traffic to one eligible model (each eligible model is tried).
+- **Routing:** send a hypothetical `routingShare` (default 30%) of "easy" requests to an eligible
+  model and keep the rest on the current one. Each part gets its own hit rate, from its own
+  request count. Disabled for `must_stay_frontier`.
+
+The cheapest final cost wins. Ties prefer less change (stay, then downgrade, then routing), then
+provider/model id. Only the winner's model change is counted: downgrade and routing savings are
+never summed. All evaluated strategies are listed on each line result for transparency.
+
+### Step 5: committed capacity (separate)
+
+Meterline's discount is a **hypothetical flat 20% off list price**, applied last to what's
+actually billed:
+
+```
+commitment       = final × commitmentDiscount
+after commitment = final − commitment
+```
+
+The results report savings and totals both **before** and **after** commitment, so pricing-lever
+savings are never mixed with the hypothetical discount.
+
+### Lever breakdown (why it reconciles)
+
+For the chosen strategy, each lever is measured against the step before it:
+
+```
+downgrade or routing = baseline − list(chosen)     (only one is non-zero)
+caching              = list(chosen) − cached(chosen)
+batch                = cached(chosen) − final(chosen)
+commitment           = final(chosen) × 20%
+```
+
+The four values telescope, so they sum to `baseline − after commitment` (the tests check this to
+1e-9 relative tolerance). Model choice comes first because it sets the prices every later lever
+uses; caching savings on a model we tell you to replace are never counted. Caching comes before
+batch because it applies to all traffic, while batch applies to a subset. Commitment comes last
+because it is a percentage of what's billed.
+
+The model-change lever can be negative when a model with a higher list price wins on caching and
+batch. The line then carries a `model-change-raises-list-cost` warning; the sum still reconciles.
+
+### Output (per line)
+
+- baseline
+- chosen strategy and allocations (hit rate, cache lifetime, how batched requests are billed)
+- optimised cost and savings, before and after commitment
+- separate `downgrade`, `routing`, `caching`, `batch`, `commitment` savings
+- top 3 eligible alternatives (cost, tier, trade-off), plus the current model as a fallback
+- all evaluated strategies
+- a one-sentence explanation
+- structured warnings
+
+Report totals: baseline, optimised, monthly and annual savings (×12) before and after commitment,
+and per-lever totals.
+
+### Assumptions (configurable, all surfaced as warnings)
+
+| Assumption               | Default | Why                                                                     |
+| ------------------------ | ------- | ----------------------------------------------------------------------- |
+| `routingShare`           | 0.30    | Hypothetical share of easy requests. **Not measured traffic.**          |
+| `cacheHitRateCap`        | 0.90    | Allows for bursty traffic, multiple prefixes and best-effort caches     |
+| `assumedCacheTtlMinutes` | 5       | Used where a provider states no lifetime (Google, Mistral, DeepSeek)    |
+| `daysPerMonth`           | 30      | Month length for counting cache lifetimes                               |
+| `commitmentDiscount`     | 0.20    | Meterline's hypothetical flat discount, from the assignment brief       |
+
+Other modelling choices:
+
+- **Baseline:** assumes no caching or batch today. Users who already use them will see overstated
+  savings (warned).
+- **DeepSeek:** priced at peak rates; off-peak discounts are not modelled.
+- **Derived prices:** used only where a provider states the rule, each with its source and
+  formula (Mistral and Groq batch at 50%, Mistral Small/Ministral cache reads at 10%, Anthropic
+  batch × cache at 0.5×). Each one used in a recommendation appears as a `derived-price` warning.
+- **Groq minimum cacheable size:** per-model values aren't published, so the top of the stated
+  128–1024 range is used (conservative).
+- **Unstated write prices** (Google real-time, Mistral, DeepSeek): misses are billed at the normal
+  input price.
+- **Not modelled:** Google's announced cache-write charge from 2027-01-12.
+
+### Limitations
+
+- **Hit rates are estimates.** Real traffic is bursty and may use several prefixes, so actual
+  hits can be lower. Best-effort providers promise no hits at all. Caching savings are shown as
+  estimates, never guaranteed.
+- **Averages hide distributions.** The long-context band is chosen from the *average* input, so a
+  workload that mixes short and very long requests is mispriced.
+- **One pooled hit rate per model per line.** Batch and real-time requests on the same model are
+  assumed to share one cache.
+- **Routing under the current rule.** Routed requests must go to a model that meets the line's
+  quality requirement. Routing is then a fixed blend of stay and downgrade, so its cost always
+  lies between the two and it is never cheaper than the better of them. It is still evaluated and
+  shown.
+- **No rated alternatives yet.** `PRODUCTION_QUALITY_TIERS` is empty until `MODEL_TIERS.md` has
+  sourced placements. Until then production reports recommend only caching, batch and commitment
+  on the current model.
