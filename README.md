@@ -44,10 +44,11 @@ form still works.
 | `DATABASE_URL`               | Neon PostgreSQL (LLM budget and rate limits)              |
 | `GROQ_API_KEY`               | Groq key for plain-English intake                         |
 | `GROQ_MODEL`                 | Intake model (default `openai/gpt-oss-20b`)               |
-| `LLM_DAILY_SPEND_CAP_USD`    | Hard daily LLM spend cap (≤ 5)                            |
+| `LLM_DAILY_SPEND_CAP_USD`    | Global daily LLM budget, below 5 (app-enforced estimate)  |
 | `LLM_DAILY_REQUEST_LIMIT`    | Daily intake request ceiling (≤ your Groq plan's limit)   |
 | `INTAKE_RATE_LIMIT_PER_HOUR` | Per-IP intake requests per hour (default 10)              |
 | `RATE_LIMIT_SALT`            | Secret salt for hashing client IPs (≥ 16 characters)      |
+| `TRUSTED_CLIENT_IP_HEADER`   | Client-IP header set by your proxy (not needed on Vercel) |
 | `LLM_TIMEOUT_MS`             | Intake model timeout (default 15000)                      |
 | `LLM_MAX_OUTPUT_TOKENS`      | Intake completion-token bound (default 2048)              |
 | `EMAIL_API_KEY`              | Transactional email provider key                          |

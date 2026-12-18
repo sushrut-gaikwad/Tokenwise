@@ -1,6 +1,7 @@
 import "server-only";
 import { NextResponse, type NextRequest } from "next/server";
 import { PRODUCTION_CATALOG } from "@/engine/production-inputs";
+import { resolveClientIp } from "@/server/client-ip";
 import { readIntakeConfig } from "@/server/config";
 import { createNeonGuardStore } from "@/server/db/neon-guard-store";
 import { createGroqCaller } from "@/server/intake/groq-model";
@@ -14,12 +15,6 @@ const models = PRODUCTION_CATALOG.models.map(({ providerId, modelId, displayName
   modelId,
   displayName,
 }));
-
-/** On Vercel the first x-forwarded-for entry is the client address set by the platform. */
-function clientIp(request: NextRequest): string | null {
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return forwarded || request.headers.get("x-real-ip") || null;
-}
 
 function json(body: unknown, status: number) {
   return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -57,7 +52,7 @@ export async function POST(request: NextRequest) {
     pricing: priced
       ? { inputPerMTok: priced.standard.input.usdPerMTok, outputPerMTok: priced.standard.output.usdPerMTok }
       : null,
-    clientIp: clientIp(request),
+    clientIp: resolveClientIp(request.headers, process.env),
     now: new Date(),
   });
   return json(result.body, result.httpStatus);

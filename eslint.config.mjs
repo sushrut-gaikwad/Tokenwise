@@ -40,6 +40,12 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  {
+    // Server code handles user descriptions and client IPs: no ad-hoc logging of either.
+    files: ["src/server/**/*.ts", "src/app/api/**/*.ts"],
+    ignores: ["**/*.test.ts"],
+    rules: { "no-console": "error" },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

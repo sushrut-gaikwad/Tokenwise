@@ -15,8 +15,8 @@ const IntakeEnvSchema = z.object({
   /** Groq model id. Default: openai/gpt-oss-20b (strict JSON schema outputs supported). */
   GROQ_MODEL: z.string().trim().min(1).default("openai/gpt-oss-20b"),
   DATABASE_URL: z.string().trim().regex(/^postgres(ql)?:\/\//, "DATABASE_URL must be a postgres URL"),
-  /** Hard daily spend cap in USD. The assignment requires it to stay at or below $5. */
-  LLM_DAILY_SPEND_CAP_USD: z.coerce.number().finite().positive().max(5),
+  /** Global daily LLM budget in USD; must be below $5 (the assignment's ceiling). */
+  LLM_DAILY_SPEND_CAP_USD: z.coerce.number().finite().positive().lt(5),
   /** Daily request ceiling; set it at or below your Groq plan's requests-per-day limit. */
   LLM_DAILY_REQUEST_LIMIT: positiveInt,
   /** Requests per IP per hour. */

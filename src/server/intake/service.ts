@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import {
   INTAKE_FALLBACK_MESSAGES,
   INTAKE_MAX_DESCRIPTION_CHARS,
@@ -8,6 +7,8 @@ import {
 } from "@/domain";
 import type { IntakeConfigResult } from "../config";
 import type { GuardStore } from "../guard-store";
+import { consumeClientRateLimit } from "../request-guard";
+import { actualCostUsd, inputTokenUpperBound, worstCaseCostUsd, type TokenPricing } from "./cost-bound";
 import { normaliseExtraction } from "./normalise";
 import { buildOutputJsonSchema, buildSystemPrompt, buildUserMessage, type PromptModel } from "./prompt";
 
@@ -42,7 +43,7 @@ export interface IntakeDeps {
   callModel: CallModel | null;
   models: readonly PromptModel[];
   /** List price of the configured model, USD per 1M tokens (from the pricing catalogue). */
-  pricing: { inputPerMTok: number; outputPerMTok: number } | null;
+  pricing: TokenPricing | null;
   clientIp: string | null;
   now: Date;
 }
@@ -72,25 +73,7 @@ function fallback(reason: IntakeFallbackReason): IntakeResult {
   };
 }
 
-export function hashClientKey(ip: string | null, salt: string): string {
-  return createHash("sha256").update(`${salt}:${ip ?? "unknown"}`).digest("hex");
-}
-
 const utcDay = (now: Date) => now.toISOString().slice(0, 10);
-const utcHourStart = (now: Date) =>
-  new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), now.getUTCHours()));
-
-/**
- * Worst-case cost of one call, reserved before calling. Input tokens are bounded by the prompt's
- * character count (a token is at least one character for this text), output by max tokens.
- */
-export function worstCaseCostUsd(
-  inputChars: number,
-  maxOutputTokens: number,
-  pricing: { inputPerMTok: number; outputPerMTok: number },
-): number {
-  return (inputChars * pricing.inputPerMTok + maxOutputTokens * pricing.outputPerMTok) / 1_000_000;
-}
 
 export async function runIntake(body: unknown, deps: IntakeDeps): Promise<IntakeResult> {
   // 1. Input: bounded and well-formed before anything costs money.
@@ -108,16 +91,22 @@ export async function runIntake(body: unknown, deps: IntakeDeps): Promise<Intake
 
   const system = buildSystemPrompt(deps.models);
   const user = buildUserMessage(request.data.description);
+  const jsonSchema = buildOutputJsonSchema(deps.models);
   const day = utcDay(deps.now);
-  const reserveUsd = worstCaseCostUsd(system.length + user.length, config.LLM_MAX_OUTPUT_TOKENS, deps.pricing);
+  const reserveUsd = worstCaseCostUsd(
+    inputTokenUpperBound([system, user, JSON.stringify(jsonSchema)]),
+    config.LLM_MAX_OUTPUT_TOKENS,
+    deps.pricing,
+  );
 
   // 3–4. Guards. Database errors fail closed: no limit check, no LLM call.
   try {
-    const allowed = await store.consumeRateLimit({
+    const allowed = await consumeClientRateLimit(store, {
       scope: "intake",
-      keyHash: hashClientKey(deps.clientIp, config.RATE_LIMIT_SALT),
-      windowStart: utcHourStart(deps.now),
+      clientIp: deps.clientIp,
+      salt: config.RATE_LIMIT_SALT,
       limit: config.INTAKE_RATE_LIMIT_PER_HOUR,
+      now: deps.now,
     });
     if (!allowed) return fallback("rate_limited");
 
@@ -133,15 +122,13 @@ export async function runIntake(body: unknown, deps: IntakeDeps): Promise<Intake
   }
 
   // 5. Model call.
-  const result = await deps.callModel({ system, user, jsonSchema: buildOutputJsonSchema(deps.models) });
+  // One attempt only: the caller is configured with retries off, and nothing here loops.
+  const result = await deps.callModel({ system, user, jsonSchema });
 
-  // Replace the reservation with the actual cost when usage is known; otherwise keep the
-  // worst-case reservation (conservative).
+  // Replace the reservation with the actual cost only when the provider reports usage. A timeout
+  // or error may still have been billed, so its worst-case reservation stays counted.
   if (result.ok && result.usage) {
-    const actualUsd =
-      (result.usage.promptTokens * deps.pricing.inputPerMTok +
-        result.usage.completionTokens * deps.pricing.outputPerMTok) /
-      1_000_000;
+    const actualUsd = actualCostUsd(result.usage, deps.pricing);
     try {
       await store.settleBudget({ day, reserveUsd, actualUsd });
     } catch {

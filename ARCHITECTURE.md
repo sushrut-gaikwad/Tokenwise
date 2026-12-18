@@ -61,34 +61,103 @@ invented values, unknown fields stay empty, and every value is shown to the user
 before any cost is calculated. A wrong estimate costs the user a correction, not a wrong report.
 There is no automatic escalation to another (paid) model.
 
-### Bounding cost and abuse
+### Abuse protection and the daily budget
 
-| Guard | Default | Where |
+Shared store: **Neon Postgres** (already used for the budget), not Upstash Redis. Every guard is
+one conditional `INSERT … ON CONFLICT DO UPDATE … WHERE … RETURNING` statement
+(`src/server/db/sql-guard-store.ts`). Postgres locks the conflicting row and re-checks the
+`WHERE` against its latest version, so concurrent requests on any number of Vercel instances
+can't push a counter past its limit. No row returned means refused.
+
+| Guard | Limit | Enforced by |
 | --- | --- | --- |
-| Max description length | 2,000 characters | domain + route |
-| Max request body | 16 KB | route |
-| Per-IP rate limit | 10 requests / hour | Neon `rate_limits` |
-| Daily request limit | `LLM_DAILY_REQUEST_LIMIT` (required) | Neon `llm_daily_usage` |
-| Daily spend cap | `LLM_DAILY_SPEND_CAP_USD` (required, ≤ $5) | Neon `llm_daily_usage` |
-| Output tokens | 2,048 | Groq request |
-| Timeout | 15 s, no retries | Groq client |
+| Description length | 2,000 characters | Zod, before any I/O |
+| Request body | 16 KB | route, before parsing |
+| Per-IP rate limit | `INTAKE_RATE_LIMIT_PER_HOUR` (default 10); lead form scope `lead` (default 5) | Postgres `rate_limits`, per UTC hour |
+| Daily request limit | `LLM_DAILY_REQUEST_LIMIT` (required) | Postgres `llm_daily_usage` |
+| Daily spend budget | `LLM_DAILY_SPEND_CAP_USD` (required, must be **below $5**) | Postgres `llm_daily_usage` |
+| Output tokens | `LLM_MAX_OUTPUT_TOKENS` (default 2,048) | Groq request |
+| Retries | none: `maxRetries: 0`, one call per request, no model escalation | Groq client, service |
+| Timeout | `LLM_TIMEOUT_MS` (default 15 s) | Groq client |
 
-- **Atomic checks:** each check-and-increment is one `INSERT … ON CONFLICT DO UPDATE … WHERE …
-  RETURNING` statement, so limits hold across concurrent requests and serverless instances.
-- **Worst-case reservation:** before a call, the worst-case cost is reserved: prompt characters
-  as an upper bound on input tokens, plus maximum output tokens, at the catalogue price. After
-  the call it is replaced by the actual cost from the reported usage. If no usage comes back
-  (timeout, error), the reservation stays counted.
-- **Fail closed:** if the database is unreachable, no model call is made.
-- **When a cap is hit:** the endpoint returns `budget_exhausted` and the UI says the AI helper has
-  reached today's limit and the form works the same without it. Counters reset at 00:00 UTC.
-- **Privacy:** raw IPs are never stored, only `sha256(salt:ip)`. The client IP is the first
-  `x-forwarded-for` entry, which Vercel sets; elsewhere that header can be spoofed.
-- **Free tier:** Groq's free-plan rate limits weren't readable from its docs when this was built.
-  Set `LLM_DAILY_REQUEST_LIMIT` from your console's limits page. A provider 429 is handled as
-  `provider_rate_limited`, with a fallback to the manual form.
+**Reserve before calling.** Before each provider call, the service atomically reserves one
+request and a worst-case cost (`src/server/intake/cost-bound.ts`). The reservation is refused if
+it would take the day's total over the budget.
 
-Known limitation: old `rate_limits` rows are not pruned yet.
+```
+input tokens  ≤ UTF-8 bytes(system prompt + user message + JSON schema) + 1,000 overhead
+output tokens ≤ max_completion_tokens
+reservation   = input × uncached input price + output × output price   (catalogue list prices)
+```
+
+After a successful call, the reservation is replaced by the actual cost from the reported usage,
+at full uncached price. After a **timeout or any error, the reservation stays**: the provider may
+have processed, and billed, a request we never got an answer for.
+
+**Turned off unless safe.** The intake returns `disabled` and makes no call when the API key,
+database URL, budget, request limit or salt is missing or invalid, or when the configured model
+has no sourced price in the catalogue. If the database is unreachable at request time, the guard
+fails closed: `unavailable`, no call.
+
+**Client IP.** Read only from a header the platform sets: `x-real-ip` on Vercel (`VERCEL=1`),
+which Vercel documents as identical to `x-forwarded-for`, a header it overwrites to prevent
+spoofing; elsewhere, `TRUSTED_CLIENT_IP_HEADER`. With no trusted header, all requests share one
+"unknown" bucket, which is stricter, not looser. Only a salted SHA-256 of the IP is stored.
+
+**No sensitive logging.** Server code doesn't log descriptions, IPs or provider responses.
+ESLint's `no-console` is an error in `src/server` and `src/app/api`.
+
+**Failure behaviour.** Every row falls back to the manual form with a message.
+
+| Situation | Response | Budget effect |
+| --- | --- | --- |
+| Too long / malformed | 413 / 400 | none |
+| Config, price or DB missing | 503 `disabled` | none |
+| DB unreachable | 503 `unavailable` | none (no call made) |
+| IP over hourly limit | 429 `rate_limited` | none |
+| Daily requests or budget used up | 429 `budget_exhausted` | none |
+| Provider 429 | 429 `provider_rate_limited` | worst case kept |
+| Timeout / connection error | 504 / 503 | worst case kept |
+| Invalid or truncated output | 502 `invalid_output` | actual cost if reported, else worst case |
+| Success | 200 | actual cost |
+
+Budgets reset at 00:00 UTC.
+
+#### What is and isn't guaranteed
+
+The app enforces the daily budget on **its own estimate** of spend: concurrent requests can't
+reserve past it, and that is tested against the real SQL with concurrent requests
+(`sql-guard-store.test.ts`). It is not a provider-enforced hard cap. The estimate holds only if
+all of these hold:
+
+1. **Tokens ≤ bytes.** gpt-oss uses a byte-level BPE tokenizer, so each token covers at least one byte.
+2. **Overhead allowance.** The chat template and any schema instructions Groq adds fit within the 1,000-token allowance (assumed, not measured).
+3. **Reasoning is included in output.** Billed output, reasoning included, stays within `max_completion_tokens`.
+4. **Pricing.** Groq bills at the catalogue's list prices ($0.17 / $0.36 per 1M for gpt-oss-20b).
+5. **Dedicated key.** No other app or person uses the same Groq API key.
+
+If an assumption fails, actual spend could exceed the configured budget. Settlement records the
+true usage, so later requests see it, but a single day could still overshoot.
+
+**Provider-side backstops (manual setup, recommended):**
+
+- **Dedicated project and key.** Create a Groq project used only by TokenWise. API keys are
+  project-scoped, and each project's request limits can be set at or below the organisation's.
+  Set the project's requests-per-day at or below `LLM_DAILY_REQUEST_LIMIT`. Groq enforces this
+  itself.
+- **Paid plans:** Groq also offers organisation-wide **monthly** spend limits that block API
+  access. Its docs say spend is tracked with a 10–15 minute delay. They aren't available on the
+  free tier, and there is no daily limit, so they back up the app's daily budget rather than
+  replace it.
+
+**Other limitations:**
+
+- PGlite runs tests on one connection. Safety across many connections relies on Postgres's
+  documented `ON CONFLICT DO UPDATE` locking, not on a multi-connection test.
+- Rate limits use fixed hourly windows, so up to 2× the limit can pass across a window boundary.
+- Old `rate_limits` rows are not pruned yet.
+- The lead endpoint doesn't exist yet. `consumeClientRateLimit(store, { scope: "lead", … })` is
+  ready for it, and its input limits will be defined with the lead form schema.
 
 ---
 

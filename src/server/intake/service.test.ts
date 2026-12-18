@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { INTAKE_MAX_DESCRIPTION_CHARS } from "@/domain";
 import { readIntakeConfig } from "../config";
-import { hashClientKey, runIntake, worstCaseCostUsd, type CallModel, type IntakeDeps, type ModelCallResult } from "./service";
+import { hashClientKey } from "../request-guard";
+import { worstCaseCostUsd } from "./cost-bound";
+import { runIntake, type CallModel, type IntakeDeps, type ModelCallResult } from "./service";
 import { MemoryGuardStore, SUPPORT_BOT_DESCRIPTION, supportBotExtraction, TEST_MODELS } from "./test-helpers";
 
 const ENV = {
@@ -167,7 +169,7 @@ describe("runIntake: abuse protection and budget", () => {
 });
 
 describe("helpers", () => {
-  it("prices the worst case from characters and max output tokens", () => {
+  it("prices the worst case from input tokens and max output tokens", () => {
     // (10,000 × 0.17 + 2,048 × 0.36) / 1M = 0.00243728
     expect(worstCaseCostUsd(10_000, 2_048, PRICING)).toBeCloseTo(0.00243728, 12);
   });

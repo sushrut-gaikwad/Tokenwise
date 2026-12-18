@@ -73,10 +73,13 @@ describe("readIntakeConfig", () => {
   });
 
   it("turns the AI off and names what is missing or invalid", () => {
-    expect(readIntakeConfig({ ...base, LLM_DAILY_SPEND_CAP_USD: "6" })).toEqual({
-      enabled: false,
-      missing: ["LLM_DAILY_SPEND_CAP_USD"],
-    }); // above the $5/day ceiling
+    for (const cap of ["5", "6", "0", "-1", "abc"]) {
+      expect(readIntakeConfig({ ...base, LLM_DAILY_SPEND_CAP_USD: cap })).toEqual({
+        enabled: false,
+        missing: ["LLM_DAILY_SPEND_CAP_USD"],
+      }); // the budget must be positive and below $5
+    }
+    expect(readIntakeConfig({ ...base, LLM_DAILY_SPEND_CAP_USD: "4.99" }).enabled).toBe(true);
     expect(readIntakeConfig({ ...base, GROQ_API_KEY: "", DATABASE_URL: undefined })).toEqual({
       enabled: false,
       missing: ["GROQ_API_KEY", "DATABASE_URL"],
