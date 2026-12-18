@@ -137,12 +137,72 @@ per-line breakdown, top-three comparison, lever chart and
 the $1,000 / $50 savings messages. Start the plain-English
 intake with schema validation and a manual-form fallback.
 
-## Day 4 — YYYY-MM-DD
-**Hours worked:** TODO
-**Shipped today:** TODO
-**Learned:** TODO
-**Stuck on:** TODO
-**Tomorrow:** TODO
+## Day 4 — 2026-12-18
+**Hours worked:** 3
+
+**Shipped today:** Built the plain-English intake. A
+server-only route sends the visitor's description to
+Groq (openai/gpt-oss-20b, free tier) with a strict JSON
+schema and low reasoning effort, then validates the reply
+with Zod. Each field is marked as stated, estimated or
+unknown, and a model is kept only if the description
+actually names it. The filled form shows these badges and
+must be reviewed before any cost is computed. On a timeout,
+rate limit, invalid reply or missing config, the visitor
+gets a clear message and the manual form. Automatic
+retries are off. The full prompt and schema are in
+PROMPTS.md.
+
+Added abuse protection backed by Neon Postgres: per-IP
+rate limits (IPs stored only as salted hashes), a 2,000
+character input limit, a daily request limit and a daily
+spend budget set below $5. Each request reserves its
+worst-case cost up front with a single atomic SQL update,
+and timeouts and errors keep the reservation. The client IP
+is only read from a trusted header; otherwise everyone
+shares one bucket. Intake turns itself off if the database
+or config is missing. Tests run the guards against an
+in-memory Postgres (PGlite), including concurrent requests
+racing for the last of the budget. ARCHITECTURE.md lists
+what is and isn't guaranteed.
+
+Built the results page. The engine runs on the server and
+the page only displays its report: current and optimised
+monthly cost, annual savings, Meterline's 20% shown
+separately, a lever chart with a table view, and a card per
+workload line with the reason and top three options.
+Savings above $1,000 a month show the consultation prompt;
+below $50 or already efficient, the page says so and offers
+a price-drop alert. Pricing and rating sources, assumptions
+and warnings are listed at the bottom. The email and share
+forms are in place but say plainly that nothing is sent or
+stored yet. 114 tests pass and the production build
+succeeds.
+
+**Learned:** A per-IP rate limit kept in memory does
+nothing on serverless, because each instance has its own
+counter; the limits and budget need a shared store with
+atomic updates. A spend cap only holds if each request
+reserves its worst case before calling the model, since
+the real token count is known only afterwards. Next.js 16
+no longer gives the client IP on the request, and headers
+like x-forwarded-for can be faked unless the host sets
+them. Groq's structured output can't be streamed.
+
+**Stuck on:** The intake has not been tested against live
+Groq and Neon yet: the database, environment variables and
+a dedicated Groq key still need to be set up. Routing still
+never wins (same issue as Day 3). The lever chart is
+dominated by the model change, so the other levers are hard
+to see. Results don't update when the form changes until
+the visitor recalculates. Old rate-limit rows are never
+cleaned up.
+
+**Tomorrow:** Set up Neon and Groq and test the intake
+live. Build lead capture (store in Neon, send the report
+email), the shareable report URL with its OG image, and
+GitHub Actions CI (still not done). Deploy to Vercel and
+start the remaining required docs.
 
 ## Day 5 — YYYY-MM-DD
 **Hours worked:** TODO
