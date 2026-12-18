@@ -1,23 +1,24 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useFieldArray, useForm, type FieldErrors } from "react-hook-form";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useFieldArray, useForm, useWatch, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { WORKLOAD_LIMITS, type Workload } from "@/domain";
+import { WORKLOAD_LIMITS, type IntakeFieldName, type IntakeLine, type Workload } from "@/domain";
 import {
   createEmptyForm,
   createEmptyLine,
   createWorkloadFormSchema,
   type WorkloadFormValues,
-  type WorkloadLineFormValues,
 } from "./form-schema";
+import { hasAiFilledValues, intakeLinesToFormValues } from "./intake-to-form";
+import { IntakePanel } from "./IntakePanel";
 import type { ModelOption } from "./model-options";
 import { loadWorkloadDraft, saveWorkloadDraft, type DraftRestoreStatus } from "./storage";
 import { fieldDomId, WorkloadLineFields } from "./WorkloadLineFields";
 
 const SAVE_DEBOUNCE_MS = 300;
 
-const FIELD_LABELS: Record<keyof WorkloadLineFormValues, { label: string; domName: string }> = {
+const FIELD_LABELS: Record<IntakeFieldName, { label: string; domName: string }> = {
   label: { label: "Name", domName: "label" },
   providerId: { label: "Provider", domName: "provider" },
   modelId: { label: "Model", domName: "model" },
@@ -50,7 +51,7 @@ function collectErrors(
     const fieldKey = fieldKeys[index];
     if (!lineErrors || fieldKey === undefined) return;
     for (const [name, meta] of Object.entries(FIELD_LABELS)) {
-      const message = lineErrors[name as keyof WorkloadLineFormValues]?.message;
+      const message = lineErrors[name as IntakeFieldName]?.message;
       if (message) {
         items.push({
           href: `#${fieldDomId(fieldKey, meta.domName)}`,
@@ -80,6 +81,9 @@ export function WorkloadForm({ modelOptions, onValidSubmit }: WorkloadFormProps)
   const [restoreMessage, setRestoreMessage] = useState(RESTORE_MESSAGES[initial.status]);
   const schema = useMemo(() => createWorkloadFormSchema(modelOptions), [modelOptions]);
   const addButtonRef = useRef<HTMLButtonElement>(null);
+  const reviewRef = useRef<HTMLInputElement>(null);
+  const [reviewConfirmed, setReviewConfirmed] = useState(false);
+  const [reviewError, setReviewError] = useState(false);
 
   const {
     control,
@@ -98,6 +102,27 @@ export function WorkloadForm({ modelOptions, onValidSubmit }: WorkloadFormProps)
   });
 
   const { fields, append, remove } = useFieldArray({ control, name: "lines" });
+  const watchedLines = useWatch({ control, name: "lines" });
+  const needsReview = hasAiFilledValues({ lines: watchedLines ?? [] });
+
+  /** Loads AI-extracted lines into the form. Returns false if the user keeps their entries. */
+  const loadExtractedLines = (lines: IntakeLine[]): boolean => {
+    const current = getValues();
+    const isBlank =
+      current.lines.length === 1 &&
+      Object.entries(createEmptyLine()).every(
+        ([key, value]) =>
+          key === "provenance" || current.lines[0]?.[key as IntakeFieldName] === value,
+      );
+    if (!isBlank && !window.confirm("Replace the workloads below with the ones from your description?")) {
+      return false;
+    }
+    reset(intakeLinesToFormValues(lines));
+    setReviewConfirmed(false);
+    setReviewError(false);
+    setRestoreMessage(undefined);
+    return true;
+  };
 
   // Persist every change (debounced). Storage failures are swallowed inside saveWorkloadDraft.
   useEffect(() => {
@@ -119,9 +144,20 @@ export function WorkloadForm({ modelOptions, onValidSubmit }: WorkloadFormProps)
   const canAdd = fields.length < WORKLOAD_LIMITS.maxLines;
 
   // On invalid submit RHF focuses the first invalid field; the summary is announced via role="alert".
-  const onSubmit = handleSubmit(onValidSubmit);
+  // AI-filled values must be confirmed as reviewed before any cost is calculated.
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+    if (needsReview && !reviewConfirmed) {
+      event.preventDefault();
+      setReviewError(true);
+      reviewRef.current?.focus();
+      return;
+    }
+    return handleSubmit(onValidSubmit)(event);
+  };
 
   return (
+    <div className="space-y-8">
+    <IntakePanel onExtracted={loadExtractedLines} />
     <form onSubmit={onSubmit} noValidate aria-describedby="workload-form-intro" className="space-y-6">
       <p id="workload-form-intro" className="text-sm text-zinc-700">
         Add one workload per distinct use of an LLM. All fields are required unless marked optional.
@@ -234,13 +270,40 @@ export function WorkloadForm({ modelOptions, onValidSubmit }: WorkloadFormProps)
             Start over
           </button>
         </div>
+        <div className="flex flex-col gap-3 sm:items-end">
+        {needsReview ? (
+          <div>
+            <label className="flex items-start gap-2 text-sm text-zinc-900">
+              <input
+                ref={reviewRef}
+                type="checkbox"
+                checked={reviewConfirmed}
+                onChange={(event) => {
+                  setReviewConfirmed(event.target.checked);
+                  if (event.target.checked) setReviewError(false);
+                }}
+                aria-invalid={reviewError}
+                aria-describedby={reviewError ? "workload-review-error" : undefined}
+                className="mt-0.5 size-4 accent-teal-800"
+              />
+              I&apos;ve checked the values filled in from my description.
+            </label>
+            {reviewError ? (
+              <p id="workload-review-error" role="alert" className="mt-1 text-sm font-medium text-red-700">
+                Please review the AI-filled values and tick the box before calculating.
+              </p>
+            ) : null}
+          </div>
+        ) : null}
         <button
           type="submit"
           className="rounded-md bg-teal-800 px-5 py-2.5 text-base font-semibold text-white shadow-sm hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
         >
           Calculate savings
         </button>
+        </div>
       </div>
     </form>
+    </div>
   );
 }

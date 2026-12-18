@@ -30,20 +30,30 @@ Checks:
 ```bash
 npm run lint
 npm run typecheck
-npm test        # TODO: Vitest is not added yet
+npm test
 ```
 
 ### Environment variables
 
-All of these are server-only except `NEXT_PUBLIC_SITE_URL`. Never commit real values.
+All of these are server-only except `NEXT_PUBLIC_SITE_URL`. Never commit real values. See
+`.env.example` for defaults and notes. Without the intake values, AI intake is off and the manual
+form still works.
 
-| Name                      | Purpose                                      |
-| ------------------------- | -------------------------------------------- |
-| `DATABASE_URL`            | Neon PostgreSQL connection string            |
-| `LLM_API_KEY`             | Key for the plain-English intake LLM         |
-| `LLM_DAILY_SPEND_CAP_USD` | Hard daily LLM spend cap (≤ 5)               |
-| `EMAIL_API_KEY`           | Transactional email provider key             |
-| `NEXT_PUBLIC_SITE_URL`    | Public base URL for emails and OG tags       |
+| Name                         | Purpose                                                   |
+| ---------------------------- | --------------------------------------------------------- |
+| `DATABASE_URL`               | Neon PostgreSQL (LLM budget and rate limits)              |
+| `GROQ_API_KEY`               | Groq key for plain-English intake                         |
+| `GROQ_MODEL`                 | Intake model (default `openai/gpt-oss-20b`)               |
+| `LLM_DAILY_SPEND_CAP_USD`    | Hard daily LLM spend cap (≤ 5)                            |
+| `LLM_DAILY_REQUEST_LIMIT`    | Daily intake request ceiling (≤ your Groq plan's limit)   |
+| `INTAKE_RATE_LIMIT_PER_HOUR` | Per-IP intake requests per hour (default 10)              |
+| `RATE_LIMIT_SALT`            | Secret salt for hashing client IPs (≥ 16 characters)      |
+| `LLM_TIMEOUT_MS`             | Intake model timeout (default 15000)                      |
+| `LLM_MAX_OUTPUT_TOKENS`      | Intake completion-token bound (default 2048)              |
+| `EMAIL_API_KEY`              | Transactional email provider key                          |
+| `NEXT_PUBLIC_SITE_URL`       | Public base URL for emails and OG tags                    |
+
+Database setup: create a Neon project, set `DATABASE_URL`, then run `npm run db:migrate`.
 
 ### Deploy
 

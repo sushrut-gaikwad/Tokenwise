@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  FieldProvenanceSchema,
   PROVIDER_IDS,
   QUALITY_REQUIREMENTS,
   TASK_TYPES,
@@ -92,6 +93,8 @@ export function createWorkloadFormSchema(modelOptions: readonly ModelOption[]) {
       qualityRequirement: choiceField(QUALITY_REQUIREMENTS, "Choose a quality requirement"),
       cacheablePrefixPercent: percentField(),
       batchablePercent: percentField(),
+      /** AI-intake provenance markers; ignored by validation and the engine. */
+      provenance: FieldProvenanceSchema.optional(),
     })
     .superRefine((line, ctx) => {
       if (!isKnownModel(modelOptions, line.providerId, line.modelId)) {
@@ -148,6 +151,7 @@ export function createEmptyLine(): WorkloadLineFormValues {
     qualityRequirement: "",
     cacheablePrefixPercent: "0",
     batchablePercent: "0",
+    provenance: {},
   };
 }
 

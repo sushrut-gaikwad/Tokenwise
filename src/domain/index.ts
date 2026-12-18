@@ -3,3 +3,4 @@ export * from "./quality";
 export * from "./provider";
 export * from "./pricing";
 export * from "./workload";
+export * from "./intake";

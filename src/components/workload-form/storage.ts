@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { QUALITY_REQUIREMENTS, TASK_TYPES, WORKLOAD_LIMITS } from "@/domain";
+import { FieldProvenanceSchema, QUALITY_REQUIREMENTS, TASK_TYPES, WORKLOAD_LIMITS } from "@/domain";
 import {
   createEmptyForm,
   MAX_INPUT_LENGTH,
@@ -28,6 +28,8 @@ const DraftLineSchema = z.object({
   qualityRequirement: draftText,
   cacheablePrefixPercent: z.string().max(MAX_INPUT_LENGTH),
   batchablePercent: z.string().max(MAX_INPUT_LENGTH),
+  // Unreadable markers are dropped rather than discarding the whole draft.
+  provenance: FieldProvenanceSchema.optional().catch(undefined),
 });
 const DraftSchema = z.object({
   version: z.literal(DRAFT_VERSION),

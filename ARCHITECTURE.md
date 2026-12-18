@@ -24,6 +24,74 @@ TODO.
 
 ---
 
+## Plain-English intake
+
+Code: `src/app/api/intake/route.ts` (HTTP), `src/server/intake/` (pipeline, prompt, checks,
+Groq call), `src/server/db/` (Neon guards), `src/components/workload-form/IntakePanel.tsx` (UI).
+Full prompt and schema: `PROMPTS.md`.
+
+```
+Browser ── POST /api/intake {description} ──▶ route.ts (server only)
+  1. length / shape check (max 2,000 chars)            → 413 / 400
+  2. config present? (key, DB, caps, salt, price)      → 503 disabled
+  3. per-IP hourly limit (salted IP hash, Neon)        → 429 rate_limited
+  4. reserve 1 request + worst-case cost (Neon)        → 429 budget_exhausted
+  5. Groq call: strict JSON schema, low reasoning,
+     bounded tokens, timeout, no retries               → 504 / 429 / 503 / 502
+  6. JSON.parse + Zod + deterministic checks           → 502 invalid_output / 422 nothing_extracted
+  7. settle actual cost from usage
+◀── {status:"ok", lines, notes} ── form filled, values badged, user must review
+```
+
+Every failure returns `{status: "fallback", reason, message}` and the UI shows the message above
+the manual form, which always works with the AI off.
+
+### Provider selection and trade-off
+
+Groq `openai/gpt-oss-20b` was chosen because:
+
+- it is usable without paid Anthropic access (the developer's constraint);
+- Groq documents strict JSON-schema outputs for this model;
+- it is cheap: the catalogue's verified list price is $0.17 input / $0.36 output per 1M tokens
+  (`PRICING_SOURCES.md`, source `groq-model-gpt-oss-20b`).
+
+The trade-off is quality. A 20B open-weight model reads vague descriptions less reliably than a
+frontier model. That risk is contained, not removed: the schema and code checks stop invalid or
+invented values, unknown fields stay empty, and every value is shown to the user for review
+before any cost is calculated. A wrong estimate costs the user a correction, not a wrong report.
+There is no automatic escalation to another (paid) model.
+
+### Bounding cost and abuse
+
+| Guard | Default | Where |
+| --- | --- | --- |
+| Max description length | 2,000 characters | domain + route |
+| Max request body | 16 KB | route |
+| Per-IP rate limit | 10 requests / hour | Neon `rate_limits` |
+| Daily request limit | `LLM_DAILY_REQUEST_LIMIT` (required) | Neon `llm_daily_usage` |
+| Daily spend cap | `LLM_DAILY_SPEND_CAP_USD` (required, ≤ $5) | Neon `llm_daily_usage` |
+| Output tokens | 2,048 | Groq request |
+| Timeout | 15 s, no retries | Groq client |
+
+- **Atomic checks:** each check-and-increment is one `INSERT … ON CONFLICT DO UPDATE … WHERE …
+  RETURNING` statement, so limits hold across concurrent requests and serverless instances.
+- **Worst-case reservation:** before a call, the worst-case cost is reserved: prompt characters
+  as an upper bound on input tokens, plus maximum output tokens, at the catalogue price. After
+  the call it is replaced by the actual cost from the reported usage. If no usage comes back
+  (timeout, error), the reservation stays counted.
+- **Fail closed:** if the database is unreachable, no model call is made.
+- **When a cap is hit:** the endpoint returns `budget_exhausted` and the UI says the AI helper has
+  reached today's limit and the form works the same without it. Counters reset at 00:00 UTC.
+- **Privacy:** raw IPs are never stored, only `sha256(salt:ip)`. The client IP is the first
+  `x-forwarded-for` entry, which Vercel sets; elsewhere that header can be spoofed.
+- **Free tier:** Groq's free-plan rate limits weren't readable from its docs when this was built.
+  Set `LLM_DAILY_REQUEST_LIMIT` from your console's limits page. A provider 429 is handled as
+  `provider_rate_limited`, with a fallback to the manual form.
+
+Known limitation: old `rate_limits` rows are not pruned yet.
+
+---
+
 ## Cost engine
 
 Code: `src/engine/`. Pure TypeScript with no React, Next.js, LLM, database, network, clock or
