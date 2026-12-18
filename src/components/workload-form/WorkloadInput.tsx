@@ -1,7 +1,10 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
+import { z } from "zod";
 import type { Workload } from "@/domain";
+import type { ReportPayload } from "@/engine";
+import { ResultsView } from "../results/ResultsView";
 import type { ModelOption } from "./model-options";
 import { WorkloadForm } from "./WorkloadForm";
 
@@ -16,19 +19,64 @@ function useIsClient(): boolean {
   );
 }
 
+/**
+ * Shape check on our own endpoint's response before rendering it. The engine output is typed
+ * on the server; this guards against an error page or a truncated body.
+ */
+const ReportResponseSchema = z.looseObject({
+  status: z.literal("ok"),
+  report: z.looseObject({
+    lines: z.array(z.looseObject({ lineId: z.string() })).min(1),
+    totals: z.looseObject({ baselineMonthlyUsd: z.number().finite() }),
+  }),
+  sources: z.looseObject({ pricing: z.array(z.unknown()), ratings: z.array(z.unknown()) }),
+});
+
+type ReportState =
+  | { kind: "idle" }
+  | { kind: "loading" }
+  | { kind: "ready"; payload: ReportPayload }
+  | { kind: "error"; message: string };
+
+const REPORT_TIMEOUT_MS = 20_000;
+
+async function requestReport(workload: Workload): Promise<ReportState> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REPORT_TIMEOUT_MS);
+  try {
+    const response = await fetch("/api/report", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(workload),
+      signal: controller.signal,
+    });
+    const body: unknown = await response.json().catch(() => null);
+    const parsed = ReportResponseSchema.safeParse(body);
+    if (parsed.success) {
+      const { report, sources } = parsed.data as unknown as ReportPayload;
+      return { kind: "ready", payload: { report, sources } };
+    }
+    const message = (body as { message?: unknown } | null)?.message;
+    return { kind: "error", message: typeof message === "string" ? message : "We couldn't calculate your results. Please try again." };
+  } catch {
+    return { kind: "error", message: "We couldn't reach the calculator. Check your connection and try again." };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 interface WorkloadInputProps {
   modelOptions: readonly ModelOption[];
 }
 
 /**
- * Client entry point for manual workload input. The form reads saved state from localStorage,
- * so it mounts only on the client; the server renders a placeholder of similar height.
- *
- * TODO(engine): replace the confirmation panel with a call into the cost engine.
+ * Client entry point: workload form, then results from the deterministic engine
+ * (POST /api/report). The form reads saved state from localStorage, so it mounts only on the
+ * client; the server renders a placeholder of similar height.
  */
 export function WorkloadInput({ modelOptions }: WorkloadInputProps) {
   const isClient = useIsClient();
-  const [submitted, setSubmitted] = useState<Workload | null>(null);
+  const [state, setState] = useState<ReportState>({ kind: "idle" });
 
   if (!isClient) {
     return (
@@ -38,32 +86,21 @@ export function WorkloadInput({ modelOptions }: WorkloadInputProps) {
     );
   }
 
+  const calculate = async (workload: Workload) => {
+    setState({ kind: "loading" });
+    setState(await requestReport(workload));
+  };
+
   return (
-    <div className="space-y-6">
-      <WorkloadForm modelOptions={modelOptions} onValidSubmit={setSubmitted} />
-      <div aria-live="polite">
-        {submitted ? (
-          <section
-            aria-labelledby="workload-validated-title"
-            className="rounded-lg border border-teal-700 bg-teal-50 p-4 text-sm text-teal-950"
-          >
-            <h2 id="workload-validated-title" className="font-semibold">
-              Workload validated ({submitted.lines.length}{" "}
-              {submitted.lines.length === 1 ? "line" : "lines"})
-            </h2>
-            <p className="mt-1">
-              Cost calculation isn&apos;t connected yet. This is the data the cost engine will
-              receive.
-            </p>
-            <details className="mt-2">
-              <summary className="cursor-pointer font-medium underline">Show validated data</summary>
-              <pre className="mt-2 max-h-80 overflow-auto rounded bg-white p-3 text-xs text-zinc-900">
-                {JSON.stringify(submitted, null, 2)}
-              </pre>
-            </details>
-          </section>
+    <div className="space-y-10">
+      <WorkloadForm modelOptions={modelOptions} onValidSubmit={calculate} />
+      <div aria-live="polite" aria-busy={state.kind === "loading"}>
+        {state.kind === "loading" ? <p className="text-sm text-zinc-700">Calculating your results…</p> : null}
+        {state.kind === "error" ? (
+          <p role="alert" className="rounded-md border border-red-700 bg-red-50 p-3 text-sm text-red-800">{state.message}</p>
         ) : null}
       </div>
+      {state.kind === "ready" ? <ResultsView payload={state.payload} /> : null}
     </div>
   );
 }

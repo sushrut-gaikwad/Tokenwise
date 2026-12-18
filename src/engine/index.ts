@@ -14,3 +14,4 @@ export {
   type LineShape,
 } from "./pricing";
 export * from "./optimise";
+export * from "./report-sources";

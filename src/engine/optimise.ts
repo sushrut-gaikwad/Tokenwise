@@ -4,7 +4,9 @@ import {
   WorkloadSchema,
   tierMeetsRequirement,
   type ProviderId,
+  type QualityRequirement,
   type QualityTier,
+  type TaskType,
   type Workload,
   type WorkloadLine,
 } from "@/domain";
@@ -84,6 +86,8 @@ export interface ModelOptionResult {
 export interface LineResult {
   lineId: string;
   label?: string;
+  taskType: TaskType;
+  qualityRequirement: QualityRequirement;
   current: { providerId: ProviderId; modelId: string; displayName: string };
   baselineMonthlyUsd: number;
   strategy: { kind: StrategyKind; allocations: AllocationSummary[] };
@@ -444,6 +448,8 @@ function optimiseLine(
   const result: LineResult = {
     lineId: line.id,
     ...(line.label ? { label: line.label } : {}),
+    taskType: line.taskType,
+    qualityRequirement: line.qualityRequirement,
     current: { providerId: current.providerId, modelId: current.modelId, displayName: current.displayName },
     baselineMonthlyUsd,
     strategy: { kind: chosen.kind, allocations: chosen.allocations.map(summariseAllocation) },

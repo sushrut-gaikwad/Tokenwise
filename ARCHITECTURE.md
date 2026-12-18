@@ -161,6 +161,28 @@ true usage, so later requests see it, but a single day could still overshoot.
 
 ---
 
+## Results page
+
+`POST /api/report` (`src/app/api/report/route.ts`) validates the workload with `WorkloadSchema`,
+runs `optimiseWorkload` with the production catalogue and tiers, and returns the engine's report
+unchanged, plus the pricing and rating sources behind it (`collectReportSources`). The engine and
+pricing data stay on the server; the browser only receives the report.
+
+The UI (`src/components/results/`) renders the report as-is. It formats numbers for display, but
+never computes a saving. The savings thresholds use provider savings before the hypothetical
+commitment discount:
+
+- **Over $1,000 a month:** Meterline consultation call to action.
+- **Under $50 a month, or nothing to change:** an honest "already efficient" message and a
+  price-drop alert signup.
+
+The Meterline 20% figure is always shown separately and labelled hypothetical.
+
+Lead capture and sharing call a `ReportActions` interface. Until the backend exists, the
+placeholder implementation tells the user that nothing was sent or stored.
+
+---
+
 ## Cost engine
 
 Code: `src/engine/`. Pure TypeScript with no React, Next.js, LLM, database, network, clock or
