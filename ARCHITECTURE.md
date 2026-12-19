@@ -156,14 +156,14 @@ true usage, so later requests see it, but a single day could still overshoot.
   documented `ON CONFLICT DO UPDATE` locking, not on a multi-connection test.
 - Rate limits use fixed hourly windows, so up to 2× the limit can pass across a window boundary.
 - Old `rate_limits` rows are not pruned yet.
-- The lead endpoint doesn't exist yet. `consumeClientRateLimit(store, { scope: "lead", … })` is
-  ready for it, and its input limits will be defined with the lead form schema.
+- The lead and saved-report endpoints use the same `rate_limits` table (see "Saved reports and
+  lead capture" below).
 
 ---
 
 ## Results page
 
-`POST /api/report` (`src/app/api/report/route.ts`) validates the workload with `WorkloadSchema`,
+`POST /api/calculate` (`src/app/api/calculate/route.ts`) validates the workload with `WorkloadSchema`,
 runs `optimiseWorkload` with the production catalogue and tiers, and returns the engine's report
 unchanged, plus the pricing and rating sources behind it (`collectReportSources`). The engine and
 pricing data stay on the server; the browser only receives the report.
@@ -178,8 +178,88 @@ commitment discount:
 
 The Meterline 20% figure is always shown separately and labelled hypothetical.
 
-Lead capture and sharing call a `ReportActions` interface. Until the backend exists, the
-placeholder implementation tells the user that nothing was sent or stored.
+Lead capture and sharing go through `createReportActions` (`report-actions.ts`), described next.
+
+---
+
+## Saved reports and lead capture
+
+Calculating is stateless (`POST /api/calculate`, no database). A report is saved only when the
+visitor shares it or asks for it by email. The first of those clicks sends the workload to
+`POST /api/reports`; the returned id is reused for later clicks, so one calculation saves at most
+one report.
+
+### Tables (`src/server/db/schema.ts`, migration `drizzle/0001_reports_and_leads.sql`)
+
+| Table     | Holds                                                                                 | Public? |
+| --------- | ------------------------------------------------------------------------------------- | ------- |
+| `reports` | random id, schema version, sanitised workload, engine result + sources, pricing catalogue version, created at | Yes, by id |
+| `leads`   | report id, email (lower-cased), company, role, spend band, intent, email delivery status | Never |
+
+- **Report ids** are 16 random bytes in base64url (22 characters, 128 bits), from
+  `crypto.randomBytes`. Anyone with the link can read the report, so the id is the only access
+  control; it can't be guessed or enumerated. Malformed ids are rejected before any query.
+- **Sanitised workload.** Labels and client line ids are free text ("Acme support bot"), so they
+  are dropped and lines are renamed `line-1`, `line-2`… before anything is stored. Saved reports
+  therefore show "Workload 1" etc., not the names typed into the form.
+- **Authoritative results.** `POST /api/reports` accepts only a workload (`WorkloadSchema` is
+  strict, so a body carrying results is rejected) and recomputes the report with the engine. The
+  stored result is what the server computed, with the catalogue version it used. Saved reports are
+  never recalculated, so they keep the prices of the day they were saved.
+- **Leads reference reports** with a foreign key (`ON DELETE RESTRICT`), and are unique per
+  (report, email, intent).
+
+### Public read
+
+`GET /api/reports/[id]` and the page `/reports/[id]` call `getPublicReport`, which validates the
+row with Zod and builds a new object with exactly these fields: `id`, `createdAt`,
+`pricingCatalogVersion`, `workload`, `report`, `sources`. It never reads the `leads` table. The
+page sets `noindex`.
+
+### `POST /api/leads`
+
+Order (`src/server/leads/service.ts`):
+
+1. Validate with `LeadSubmissionSchema` (strict: email ≤ 254, company and role ≤ 100, spend band
+   from a fixed list, intent, report id). Body ≤ 4 KB.
+2. Database configured? Otherwise 503, nothing stored.
+3. Per-IP rate limit (`lead` scope, default 5 per hour).
+4. The report must exist (404 otherwise).
+5. **Store the lead first** (upsert). A repeat of the same email + report + intent updates the
+   row (blank optional fields keep their earlier value) and counts the repeat; it never adds a row.
+6. Email:
+   - already sent for this lead → not sent again (`already_sent`);
+   - email not configured → `not_configured`;
+   - per-recipient (default 3 a day, keyed by a salted hash of the address) and global (default
+     100 a day) limits → `limit_reached`;
+   - claim the send with one atomic `UPDATE … WHERE email_status IN (…) RETURNING`, so concurrent
+     duplicate submissions send one email (`in_progress` for the others);
+   - send through Resend with one attempt, an 8-second timeout, and an idempotency key per lead,
+     so a retry after a timeout isn't sent twice while Resend remembers the key;
+   - record `sent` (with the provider message id) or `failed` (with the provider's short error
+     code). At most 3 attempts per lead.
+
+The response always includes the report path and says exactly what happened:
+
+| Outcome          | Meaning                                                                 |
+| ---------------- | ----------------------------------------------------------------------- |
+| `sent`           | Resend accepted the email. Inbox delivery can't be confirmed, and the UI doesn't claim it. |
+| `already_sent`   | Sent earlier for this lead; not sent again.                             |
+| `in_progress`    | Another request is sending it right now.                                |
+| `unconfirmed`    | Timeout or dropped connection: it may or may not have been accepted.   |
+| `failed`         | The provider refused it, or the attempt limit is reached.               |
+| `not_configured` | Email isn't set up; the lead is stored.                                 |
+| `limit_reached`  | A daily email limit was hit; the lead is stored.                        |
+
+The email contains only fixed text, the report link (built from `SITE_URL`, never from the
+request's Host header) and the stored monthly savings figure. No visitor-typed text is included,
+so the form can't be used to send arbitrary content. A lead is never deleted because an email
+failed.
+
+**Limitations:** a request that crashes mid-send leaves the lead in `sending`; it can be claimed
+again after 2 minutes. There's no unsubscribe flow or price-drop alert sender yet: the
+`price_drop_alert` intent is stored for later. Lead details have no retention policy or deletion
+endpoint yet.
 
 ---
 

@@ -1,6 +1,3 @@
-import { readFileSync, readdirSync } from "node:fs";
-import { PGlite } from "@electric-sql/pglite";
-import { drizzle } from "drizzle-orm/pglite";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readIntakeConfig } from "../config";
 import type { GuardStore } from "../guard-store";
@@ -9,6 +6,7 @@ import { buildOutputJsonSchema, buildSystemPrompt, buildUserMessage } from "../i
 import { runIntake, type CallModel } from "../intake/service";
 import { supportBotExtraction, SUPPORT_BOT_DESCRIPTION, TEST_MODELS } from "../intake/test-helpers";
 import { createSqlGuardStore } from "./sql-guard-store";
+import { createTestDatabase } from "./test-db";
 
 /**
  * These tests run the production SQL statements against PGlite (Postgres compiled to WASM), with
@@ -17,21 +15,9 @@ import { createSqlGuardStore } from "./sql-guard-store";
  * across many connections relies on Postgres's documented ON CONFLICT DO UPDATE row locking.
  */
 
-const MIGRATIONS_DIR = new URL("../../../drizzle/", import.meta.url);
-
 async function freshStore(): Promise<{ store: GuardStore; query: (text: string) => Promise<unknown[]> }> {
-  const client = new PGlite();
-  for (const file of readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith(".sql")).sort()) {
-    const migration = readFileSync(new URL(file, MIGRATIONS_DIR), "utf8");
-    for (const statement of migration.split("--> statement-breakpoint")) {
-      if (statement.trim()) await client.exec(statement);
-    }
-  }
-  const db = drizzle({ client });
-  return {
-    store: createSqlGuardStore((query) => db.execute(query)),
-    query: async (text) => (await client.query(text)).rows,
-  };
+  const { execute, query } = await createTestDatabase();
+  return { store: createSqlGuardStore(execute), query };
 }
 
 const DAY = "2026-12-18";

@@ -7,7 +7,7 @@ import { HeadlineNumbers } from "./HeadlineNumbers";
 import { LeadCapture } from "./LeadCapture";
 import { LeverChart } from "./LeverChart";
 import { LineResultCard } from "./LineResultCard";
-import { NOT_YET_AVAILABLE, type ReportActions } from "./report-actions";
+import type { ReportActions } from "./report-actions";
 import { SavingsCallout } from "./SavingsCallout";
 import { ShareReport } from "./ShareReport";
 import { SourcesAndAssumptions } from "./SourcesAndAssumptions";
@@ -15,11 +15,21 @@ import { savingsBand } from "./view-model";
 
 interface ResultsViewProps {
   payload: ReportPayload;
-  actions?: ReportActions;
+  actions: ReportActions;
+  heading?: string;
+  description?: string;
+  /** Move focus to the heading when the results appear (after a calculation). */
+  focusOnMount?: boolean;
 }
 
 /** Results page. Renders the engine's report as-is; nothing is recalculated here. */
-export function ResultsView({ payload, actions = NOT_YET_AVAILABLE }: ResultsViewProps) {
+export function ResultsView({
+  payload,
+  actions,
+  heading = "Your results",
+  description = "Based on the workload above. Change the form and recalculate to update.",
+  focusOnMount = true,
+}: ResultsViewProps) {
   const { report, sources } = payload;
   const band = savingsBand(report);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -29,8 +39,8 @@ export function ResultsView({ payload, actions = NOT_YET_AVAILABLE }: ResultsVie
 
   // Move focus to the new results so keyboard and screen-reader users land on them.
   useEffect(() => {
-    headingRef.current?.focus();
-  }, [payload]);
+    if (focusOnMount) headingRef.current?.focus();
+  }, [payload, focusOnMount]);
 
   const requestConsultation = () => {
     setLeadIntent("consultation");
@@ -42,11 +52,9 @@ export function ResultsView({ payload, actions = NOT_YET_AVAILABLE }: ResultsVie
     <section aria-labelledby="results-heading" className="space-y-6">
       <div>
         <h2 id="results-heading" ref={headingRef} tabIndex={-1} className="text-2xl font-bold text-zinc-900 focus:outline-none sm:text-3xl">
-          Your results
+          {heading}
         </h2>
-        <p className="mt-1 text-sm text-zinc-700">
-          Based on the workload above. Change the form and recalculate to update.
-        </p>
+        <p className="mt-1 text-sm text-zinc-700">{description}</p>
       </div>
 
       <HeadlineNumbers report={report} />

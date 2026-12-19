@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { z } from "zod";
 import type { Workload } from "@/domain";
 import type { ReportPayload } from "@/engine";
+import { createReportActions } from "../results/report-actions";
 import { ResultsView } from "../results/ResultsView";
 import type { ModelOption } from "./model-options";
 import { WorkloadForm } from "./WorkloadForm";
@@ -35,7 +36,7 @@ const ReportResponseSchema = z.looseObject({
 type ReportState =
   | { kind: "idle" }
   | { kind: "loading" }
-  | { kind: "ready"; payload: ReportPayload }
+  | { kind: "ready"; payload: ReportPayload; workload: Workload }
   | { kind: "error"; message: string };
 
 const REPORT_TIMEOUT_MS = 20_000;
@@ -44,7 +45,7 @@ async function requestReport(workload: Workload): Promise<ReportState> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REPORT_TIMEOUT_MS);
   try {
-    const response = await fetch("/api/report", {
+    const response = await fetch("/api/calculate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(workload),
@@ -54,7 +55,7 @@ async function requestReport(workload: Workload): Promise<ReportState> {
     const parsed = ReportResponseSchema.safeParse(body);
     if (parsed.success) {
       const { report, sources } = parsed.data as unknown as ReportPayload;
-      return { kind: "ready", payload: { report, sources } };
+      return { kind: "ready", payload: { report, sources }, workload };
     }
     const message = (body as { message?: unknown } | null)?.message;
     return { kind: "error", message: typeof message === "string" ? message : "We couldn't calculate your results. Please try again." };
@@ -71,12 +72,14 @@ interface WorkloadInputProps {
 
 /**
  * Client entry point: workload form, then results from the deterministic engine
- * (POST /api/report). The form reads saved state from localStorage, so it mounts only on the
+ * (POST /api/calculate). The form reads saved state from localStorage, so it mounts only on the
  * client; the server renders a placeholder of similar height.
  */
 export function WorkloadInput({ modelOptions }: WorkloadInputProps) {
   const isClient = useIsClient();
   const [state, setState] = useState<ReportState>({ kind: "idle" });
+  // One set of actions per calculation, so sharing then emailing saves a single report.
+  const actions = useMemo(() => (state.kind === "ready" ? createReportActions({ workload: state.workload }) : null), [state]);
 
   if (!isClient) {
     return (
@@ -100,7 +103,7 @@ export function WorkloadInput({ modelOptions }: WorkloadInputProps) {
           <p role="alert" className="rounded-md border border-red-700 bg-red-50 p-3 text-sm text-red-800">{state.message}</p>
         ) : null}
       </div>
-      {state.kind === "ready" ? <ResultsView payload={state.payload} /> : null}
+      {state.kind === "ready" && actions ? <ResultsView payload={state.payload} actions={actions} /> : null}
     </div>
   );
 }

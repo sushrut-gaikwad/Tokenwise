@@ -35,26 +35,48 @@ npm test
 
 ### Environment variables
 
-All of these are server-only except `NEXT_PUBLIC_SITE_URL`. Never commit real values. See
-`.env.example` for defaults and notes. Without the intake values, AI intake is off and the manual
-form still works.
+All of these are server-only. Never commit real values. See `.env.example` for defaults and
+notes. Without the intake values, AI intake is off and the manual form still works. Without
+`DATABASE_URL` and `RATE_LIMIT_SALT`, saving, sharing and lead capture are off but calculation
+works. Without the email values, leads are stored and the visitor is told no email was sent.
 
 | Name                         | Purpose                                                   |
 | ---------------------------- | --------------------------------------------------------- |
-| `DATABASE_URL`               | Neon PostgreSQL (LLM budget and rate limits)              |
+| `DATABASE_URL`               | Neon PostgreSQL (reports, leads, LLM budget, rate limits) |
 | `GROQ_API_KEY`               | Groq key for plain-English intake                         |
 | `GROQ_MODEL`                 | Intake model (default `openai/gpt-oss-20b`)               |
 | `LLM_DAILY_SPEND_CAP_USD`    | Global daily LLM budget, below 5 (app-enforced estimate)  |
 | `LLM_DAILY_REQUEST_LIMIT`    | Daily intake request ceiling (≤ your Groq plan's limit)   |
 | `INTAKE_RATE_LIMIT_PER_HOUR` | Per-IP intake requests per hour (default 10)              |
-| `RATE_LIMIT_SALT`            | Secret salt for hashing client IPs (≥ 16 characters)      |
+| `RATE_LIMIT_SALT`            | Secret salt for hashing IPs and emails (≥ 16 characters)  |
+| `REPORT_RATE_LIMIT_PER_HOUR` | Per-IP saved reports per hour (default 20)                |
+| `LEAD_RATE_LIMIT_PER_HOUR`   | Per-IP lead submissions per hour (default 5)              |
 | `TRUSTED_CLIENT_IP_HEADER`   | Client-IP header set by your proxy (not needed on Vercel) |
 | `LLM_TIMEOUT_MS`             | Intake model timeout (default 15000)                      |
 | `LLM_MAX_OUTPUT_TOKENS`      | Intake completion-token bound (default 2048)              |
-| `EMAIL_API_KEY`              | Transactional email provider key                          |
-| `NEXT_PUBLIC_SITE_URL`       | Public base URL for emails and OG tags                    |
+| `RESEND_API_KEY`             | Resend key for the report email                           |
+| `EMAIL_FROM`                 | Sender, on a domain verified in Resend                    |
+| `SITE_URL`                   | Public base URL used in email links, e.g. `https://…`     |
+| `EMAIL_DAILY_LIMIT`          | Emails per UTC day (default 100; ≤ your Resend quota)     |
+| `EMAIL_PER_RECIPIENT_DAILY_LIMIT` | Emails to one address per day (default 3)            |
+| `EMAIL_TIMEOUT_MS`           | Resend request timeout (default 8000)                     |
 
-Database setup: create a Neon project, set `DATABASE_URL`, then run `npm run db:migrate`.
+### Database and migrations
+
+Migrations are SQL files in `drizzle/`, generated from `src/server/db/schema.ts`:
+
+| Migration                  | Creates                                     |
+| -------------------------- | ------------------------------------------- |
+| `0000_init_intake_guards`  | `llm_daily_usage`, `rate_limits`            |
+| `0001_reports_and_leads`   | `reports`, `leads` (private)                |
+
+1. Create a Neon project and copy its connection string into `DATABASE_URL` in `.env.local`.
+2. Apply the migrations: `npm run db:migrate` (reads `DATABASE_URL` from the environment; export
+   it in your shell or use a tool such as `dotenv` first).
+3. After changing `schema.ts`, run `npm run db:generate -- --name <change>` and commit the new
+   file in `drizzle/`.
+
+Tests apply the same migrations to an in-memory PGlite database, so they need no Neon project.
 
 ### Deploy
 

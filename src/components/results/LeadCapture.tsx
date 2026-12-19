@@ -13,11 +13,12 @@ interface LeadCaptureProps {
   submitLabel: string;
 }
 
-type Status = { kind: "idle" } | { kind: "sending" } | { kind: "done"; ok: boolean; message: string };
+type Status = { kind: "idle" } | { kind: "sending" } | { kind: "done"; ok: boolean; message: string; url?: string };
 
 /**
- * Email capture shown only after results. Validated with the shared LeadSchema; submission goes
- * through ReportActions so the backend can be plugged in later.
+ * Email capture shown only after results. Validated with the shared LeadSchema, then sent through
+ * ReportActions (which saves the report and calls POST /api/leads). The server's message says
+ * exactly what happened to the email, and the report link is always shown.
  */
 export const LeadCapture = forwardRef<HTMLInputElement, LeadCaptureProps>(function LeadCapture(
   { intent, actions, emailOnly = false, submitLabel },
@@ -43,7 +44,7 @@ export const LeadCapture = forwardRef<HTMLInputElement, LeadCaptureProps>(functi
     setErrors({});
     setStatus({ kind: "sending" });
     const result = await actions.submitLead(parsed.data);
-    setStatus({ kind: "done", ok: result.ok, message: result.message });
+    setStatus({ kind: "done", ok: result.ok, message: result.message, ...(result.url ? { url: result.url } : {}) });
   }
 
   const set = (key: keyof typeof values) => (event: { target: { value: string } }) =>
@@ -117,6 +118,12 @@ export const LeadCapture = forwardRef<HTMLInputElement, LeadCaptureProps>(functi
         {status.kind === "done" ? (
           <p className={`rounded-md border p-2 ${status.ok ? "border-teal-700 bg-teal-50 text-teal-950" : "border-amber-400 bg-amber-50 text-amber-950"}`}>
             {status.message}
+            {status.url ? (
+              <>
+                {" "}
+                <a href={status.url} className="break-all font-medium text-teal-900 underline">{status.url}</a>
+              </>
+            ) : null}
           </p>
         ) : null}
       </div>

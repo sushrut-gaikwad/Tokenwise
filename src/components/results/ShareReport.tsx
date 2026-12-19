@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { ReportActions } from "./report-actions";
 
-/** Share UI. Links come from ReportActions once public report URLs exist. */
+/** Share UI. The first click saves the report (POST /api/reports) and shows its public link. */
 export function ShareReport({ actions }: { actions: ReportActions }) {
   const [message, setMessage] = useState<{ ok: boolean; text: string; url?: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -19,7 +19,7 @@ export function ShareReport({ actions }: { actions: ReportActions }) {
     <section aria-labelledby="share-heading" className="rounded-lg border border-zinc-200 bg-white p-4 sm:p-6">
       <h3 id="share-heading" className="text-base font-semibold text-zinc-900">Share this report</h3>
       <p className="mt-1 text-sm text-zinc-700">
-        A public link shows your models, volumes and savings, never your email or company name.
+        A public link shows your models, volumes and savings. It never shows your email, company or workload names.
       </p>
       <button
         type="button"
