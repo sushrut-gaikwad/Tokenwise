@@ -2,7 +2,7 @@ import { sql, type SQL } from "drizzle-orm";
 import type { GuardStore } from "../guard-store";
 import { llmDailyUsage, rateLimits } from "./schema";
 
-/** Runs one SQL statement and returns its rows. Neon in production, PGlite in tests. */
+/** Runs one SQL statement and returns its rows. Supabase Postgres in production, PGlite in tests. */
 export type ExecuteSql = (query: SQL) => Promise<{ rows: unknown[] }>;
 
 /**

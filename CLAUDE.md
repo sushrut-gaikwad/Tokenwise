@@ -34,7 +34,7 @@ When this file and the spec disagree, the spec wins; record the assumption in `B
 
 Next.js 16 App Router (see `AGENTS.md`: read `node_modules/next/dist/docs/` before writing Next
 code; e.g. Middleware is now called **Proxy** in v16) · React 19 · TypeScript (strict) ·
-Tailwind CSS v4 · Zod v4 · Neon PostgreSQL + Drizzle ORM · Vitest · Vercel.
+Tailwind CSS v4 · Zod v4 · Supabase PostgreSQL (postgres.js) + Drizzle ORM · Vitest · Vercel.
 
 ## Architecture
 
@@ -43,7 +43,7 @@ Simple layered layout. Dependencies point **downward only**:
 ```
 src/app          routes, layouts, route handlers, OG images (UI + HTTP edge)
 src/components   React components (presentational + client form state)
-src/server       server-only: db (Drizzle/Neon), llm intake, email, rate limiting, env
+src/server       server-only: db (Drizzle/Postgres), llm intake, email, rate limiting, env
 src/engine       pure cost engine (levers, recommendations) — no framework imports
 src/data         static, source-cited catalogs: model pricing, quality tiers
 src/domain       Zod schemas + inferred TypeScript types; shared vocabulary
@@ -128,7 +128,7 @@ Run `npm run lint` and `npm run typecheck` before calling any change done.
    > $1,000/mo → prominent Meterline CTA. Savings < $50/mo or already efficient → say so honestly
    and offer a price-drop alert signup.
 5. **Lead capture** — email (+ optional company, role, spend band) only *after* results; stored in
-   Neon; transactional email with report link; per-IP rate limit, max input length, daily LLM
+   Supabase Postgres; transactional email with report link; per-IP rate limit, max input length, daily LLM
    spend cap on both lead form and LLM endpoint; documented cap behaviour.
 6. **Shareable URL** — unique public report URL with email/company stripped; dynamic OG image
    showing savings + Twitter/X card tags.

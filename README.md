@@ -42,7 +42,7 @@ works. Without the email values, leads are stored and the visitor is told no ema
 
 | Name                         | Purpose                                                   |
 | ---------------------------- | --------------------------------------------------------- |
-| `DATABASE_URL`               | Neon PostgreSQL (reports, leads, LLM budget, rate limits) |
+| `DATABASE_URL`               | Postgres, e.g. Supabase (reports, leads, budget, limits)  |
 | `GROQ_API_KEY`               | Groq key for plain-English intake                         |
 | `GROQ_MODEL`                 | Intake model (default `openai/gpt-oss-20b`)               |
 | `LLM_DAILY_SPEND_CAP_USD`    | Global daily LLM budget, below 5 (app-enforced estimate)  |
@@ -70,13 +70,20 @@ Migrations are SQL files in `drizzle/`, generated from `src/server/db/schema.ts`
 | `0000_init_intake_guards`  | `llm_daily_usage`, `rate_limits`            |
 | `0001_reports_and_leads`   | `reports`, `leads` (private)                |
 
-1. Create a Neon project and copy its connection string into `DATABASE_URL` in `.env.local`.
-2. Apply the migrations: `npm run db:migrate` (reads `DATABASE_URL` from the environment; export
-   it in your shell or use a tool such as `dotenv` first).
+Any Postgres works; the deployed app uses **Supabase** (free tier). The app connects with
+postgres.js over TCP with prepared statements off, as Supabase's transaction pooler requires.
+
+1. Create a Supabase project. Under **Connect**, copy two connection strings:
+   - **Transaction pooler** (port 6543): `DATABASE_URL` on Vercel (serverless functions).
+   - **Session pooler** (port 5432): for running migrations from your machine.
+2. Apply the migrations: set `DATABASE_URL` to the session pooler string in your shell, then run
+   `npm run db:migrate`. Alternatively, run the files in `drizzle/` in order in Supabase's SQL
+   Editor.
 3. After changing `schema.ts`, run `npm run db:generate -- --name <change>` and commit the new
    file in `drizzle/`.
 
-Tests apply the same migrations to an in-memory PGlite database, so they need no Neon project.
+Tests apply the same migrations to an in-memory PGlite database, so they need no database account. One test also runs the
+real driver against PGlite served over a local socket.
 
 ### Deploy
 

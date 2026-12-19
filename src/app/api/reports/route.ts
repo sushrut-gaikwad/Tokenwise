@@ -9,7 +9,7 @@ import {
 import { readJsonBody } from "@/app/_reports/request-body";
 import { resolveClientIp } from "@/server/client-ip";
 import { readStorageConfig } from "@/server/config";
-import { createNeonStores } from "@/server/db/neon-guard-store";
+import { createDbStores } from "@/server/db/postgres-stores";
 import { createReport } from "@/server/reports/service";
 
 /** A full 20-line workload is a few KB. */
@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
   if (body === "invalid") return json({ status: "error", message: "We couldn't read that request." }, 400);
 
   const storage = readStorageConfig(process.env);
-  const stores = storage.enabled ? createNeonStores(storage.config.DATABASE_URL) : null;
+  const stores = storage.enabled ? createDbStores(storage.config.DATABASE_URL) : null;
   let result;
   try {
     result = await createReport(body, {

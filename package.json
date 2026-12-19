@@ -15,10 +15,10 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.22",
-    "@neondatabase/serverless": "^1.2.2",
     "drizzle-orm": "^0.45.4",
     "groq-sdk": "^1.6.0",
     "next": "16.5.2",
+    "postgres": "^4.3.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-hook-form": "^7.93.0",
@@ -28,6 +28,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3",
+    "@electric-sql/pglite-socket": "^0.3.4",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^22.20.8",
     "@types/react": "^19",

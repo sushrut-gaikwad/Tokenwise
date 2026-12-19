@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { PRODUCTION_CATALOG } from "@/engine/production-inputs";
 import { resolveClientIp } from "@/server/client-ip";
 import { readIntakeConfig } from "@/server/config";
-import { createNeonGuardStore } from "@/server/db/neon-guard-store";
+import { createGuardStore } from "@/server/db/postgres-stores";
 import { createGroqCaller } from "@/server/intake/groq-model";
 import { runIntake } from "@/server/intake/service";
 
@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
 
   const result = await runIntake(body, {
     config,
-    store: config.enabled ? createNeonGuardStore(config.config.DATABASE_URL) : null,
+    store: config.enabled ? createGuardStore(config.config.DATABASE_URL) : null,
     callModel: config.enabled ? createGroqCaller(config.config) : null,
     models,
     pricing: priced

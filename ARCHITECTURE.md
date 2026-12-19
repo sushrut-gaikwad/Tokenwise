@@ -27,15 +27,15 @@ TODO.
 ## Plain-English intake
 
 Code: `src/app/api/intake/route.ts` (HTTP), `src/server/intake/` (pipeline, prompt, checks,
-Groq call), `src/server/db/` (Neon guards), `src/components/workload-form/IntakePanel.tsx` (UI).
+Groq call), `src/server/db/` (Postgres guards), `src/components/workload-form/IntakePanel.tsx` (UI).
 Full prompt and schema: `PROMPTS.md`.
 
 ```
 Browser ── POST /api/intake {description} ──▶ route.ts (server only)
   1. length / shape check (max 2,000 chars)            → 413 / 400
   2. config present? (key, DB, caps, salt, price)      → 503 disabled
-  3. per-IP hourly limit (salted IP hash, Neon)        → 429 rate_limited
-  4. reserve 1 request + worst-case cost (Neon)        → 429 budget_exhausted
+  3. per-IP hourly limit (salted IP hash, Postgres)    → 429 rate_limited
+  4. reserve 1 request + worst-case cost (Postgres)    → 429 budget_exhausted
   5. Groq call: strict JSON schema, low reasoning,
      bounded tokens, timeout, no retries               → 504 / 429 / 503 / 502
   6. JSON.parse + Zod + deterministic checks           → 502 invalid_output / 422 nothing_extracted
@@ -63,7 +63,9 @@ There is no automatic escalation to another (paid) model.
 
 ### Abuse protection and the daily budget
 
-Shared store: **Neon Postgres** (already used for the budget), not Upstash Redis. Every guard is
+Shared store: **Postgres** (Supabase in production; already used for the budget), not Upstash
+Redis. The driver is postgres.js (`src/server/db/postgres-stores.ts`): a small pool per server
+instance, prepared statements off for Supabase's transaction pooler. Every guard is
 one conditional `INSERT … ON CONFLICT DO UPDATE … WHERE … RETURNING` statement
 (`src/server/db/sql-guard-store.ts`). Postgres locks the conflicting row and re-checks the
 `WHERE` against its latest version, so concurrent requests on any number of Vercel instances

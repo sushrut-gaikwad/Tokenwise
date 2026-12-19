@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { readJsonBody } from "@/app/_reports/request-body";
 import { resolveClientIp } from "@/server/client-ip";
 import { readEmailConfig, readStorageConfig } from "@/server/config";
-import { createNeonStores } from "@/server/db/neon-guard-store";
+import { createDbStores } from "@/server/db/postgres-stores";
 import { createResendSender } from "@/server/email/resend-sender";
 import { submitLead } from "@/server/leads/service";
 
@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
 
   const storage = readStorageConfig(process.env);
   const email = readEmailConfig(process.env);
-  const stores = storage.enabled ? createNeonStores(storage.config.DATABASE_URL) : null;
+  const stores = storage.enabled ? createDbStores(storage.config.DATABASE_URL) : null;
   let result;
   try {
     result = await submitLead(body, {

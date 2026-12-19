@@ -2,7 +2,7 @@ import "server-only";
 import { cacheLife } from "next/cache";
 import { ReportIdSchema } from "@/domain";
 import { readStorageConfig } from "@/server/config";
-import { createNeonStores } from "@/server/db/neon-guard-store";
+import { createDbStores } from "@/server/db/postgres-stores";
 import { getPublicReport, type PublicReport } from "@/server/reports/service";
 
 export type LoadedReport =
@@ -26,7 +26,7 @@ export async function loadPublicReport(id: string): Promise<LoadedReport> {
     cacheLife("seconds");
     return { status: "unavailable" };
   }
-  const report = await getPublicReport(id, createNeonStores(storage.config.DATABASE_URL).reports);
+  const report = await getPublicReport(id, createDbStores(storage.config.DATABASE_URL).reports);
   if (!report) {
     cacheLife("minutes");
     return { status: "not_found" };

@@ -1,6 +1,6 @@
 /**
  * Storage operations behind the intake's abuse protection. Each method is a single atomic
- * statement in Postgres (see neon-guard-store.ts), so concurrent requests on different server
+ * statement in Postgres (see sql-guard-store.ts), so concurrent requests on different server
  * instances can never exceed a limit. Tests use an in-memory implementation.
  */
 export interface GuardStore {

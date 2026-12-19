@@ -18,7 +18,7 @@ export interface ReportStore {
   findReport(id: string): Promise<Record<string, unknown> | null>;
 }
 
-/** Postgres implementation. Neon in production, PGlite in tests. */
+/** Postgres implementation. Supabase in production, PGlite in tests. */
 export function createSqlReportStore(execute: ExecuteSql): ReportStore {
   return {
     async insertReport(row) {
