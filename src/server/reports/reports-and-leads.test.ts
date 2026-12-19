@@ -130,7 +130,7 @@ describe("POST /api/reports service", () => {
     expect(result.httpStatus).toBe(201);
     if (result.body.status !== "ok") throw new Error("expected ok");
     expect(result.body.id).toMatch(REPORT_ID_PATTERN);
-    expect(result.body.path).toBe(`/reports/${result.body.id}`);
+    expect(result.body.path).toBe(`/report/${result.body.id}`);
 
     const [row] = (await h.query("SELECT * FROM reports")) as Record<string, unknown>[];
     const stored = JSON.stringify(row);
@@ -209,13 +209,13 @@ describe("POST /api/leads service", () => {
     const send = okSender();
     const result = await submitLead(lead(reportId), leadDeps(h, send));
     expect(result.httpStatus).toBe(200);
-    expect(result.body).toMatchObject({ status: "ok", email: "sent", reportPath: `/reports/${reportId}` });
+    expect(result.body).toMatchObject({ status: "ok", email: "sent", reportPath: `/report/${reportId}` });
 
     expect(send).toHaveBeenCalledTimes(1);
     const call = send.mock.calls[0]?.[0];
     expect(call?.to).toBe("jane@example.com");
-    expect(call?.content.text).toContain(`https://tokenwise.example.com/reports/${reportId}`);
-    expect(call?.content.html).toContain(`https://tokenwise.example.com/reports/${reportId}`);
+    expect(call?.content.text).toContain(`https://tokenwise.example.com/report/${reportId}`);
+    expect(call?.content.html).toContain(`https://tokenwise.example.com/report/${reportId}`);
     expect(call?.idempotencyKey).toMatch(/^lead-/);
 
     const rows = (await h.query("SELECT * FROM leads")) as Record<string, unknown>[];

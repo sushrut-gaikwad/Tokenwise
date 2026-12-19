@@ -209,12 +209,41 @@ one report.
 - **Leads reference reports** with a foreign key (`ON DELETE RESTRICT`), and are unique per
   (report, email, intent).
 
-### Public read
+### Public read and the shared report page
 
-`GET /api/reports/[id]` and the page `/reports/[id]` call `getPublicReport`, which validates the
-row with Zod and builds a new object with exactly these fields: `id`, `createdAt`,
-`pricingCatalogVersion`, `workload`, `report`, `sources`. It never reads the `leads` table. The
-page sets `noindex`.
+`GET /api/reports/[id]`, the page `/report/[id]`, its metadata and its Open Graph / X images all
+go through one loader, `loadPublicReport` (`src/app/_reports/load-public-report.ts`). It wraps
+`getPublicReport`, which validates the row with Zod and builds a new object with exactly these
+fields: `id`, `createdAt`, `pricingCatalogVersion`, `workload`, `report`, `sources`. It never
+reads the `leads` table. As defence in depth it strips labels again (from the workload and every
+report line), so even a row written by hand can't leak free text. The loader uses `"use cache"`:
+found reports are cached for as long as possible (they never change), misses briefly, and
+malformed ids never reach the database. The old `/reports/[id]` path redirects (308).
+
+**Rendering.** `ResultsView` has no `"use client"` directive. On `/report/[id]` it renders on the
+server; only the interactive islands are client components (`ReportInteractionProvider`,
+`SavingsCallout`, `LeadSection`, `ShareReport`, `CopyLinkButton`). The props that cross to the
+client, and so appear in the serialised page data, are the public report, the report id and the
+share URL.
+
+**Metadata** (`buildReportMetadata` in `src/app/_reports/share-content.ts`) is built from the
+report's totals only: title and description with annual savings and reduction, a canonical URL
+(`/report/[id]`, made absolute by `metadataBase` from `SITE_URL`, else Vercel's
+`VERCEL_PROJECT_PRODUCTION_URL`), Open Graph fields and an X `summary_large_image` card. Reports
+stay `noindex`: they're public by link, not meant for search results. Next.js streams metadata to
+browsers but puts it in `<head>` for HTML-only crawlers such as `facebookexternalhit`.
+
+**Images.** `opengraph-image.tsx` and `twitter-image.tsx` render the same 1200×630 card with
+`ImageResponse`: annual savings, the reduction against current spend, and current → optimised
+monthly cost, all before the hypothetical Meterline discount (the same figures as the dashboard
+headline). Unknown ids get a generic card, so the image doesn't reveal whether a report exists.
+
+**Missing or invalid ids** show a "couldn't find that report" page with `noindex`. Because the
+page streams, that page is served with HTTP 200; the API returns 404.
+
+**Checking a deployment:** `node scripts/verify-share.mjs <base-url> <report-id> --private
+"email,company"` fetches the page (as an HTML-only crawler), the RSC payload, the API and both
+images, checks every tag above, and fails if any email address or given private string appears.
 
 ### `POST /api/leads`
 

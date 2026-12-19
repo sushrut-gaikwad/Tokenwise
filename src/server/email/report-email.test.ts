@@ -6,10 +6,10 @@ describe("report email", () => {
   it("contains the link and a stored figure, escaped in HTML", () => {
     const email = buildReportEmail({
       intent: "save_report",
-      reportUrl: "https://tokenwise.example.com/reports/abc?x=<script>",
+      reportUrl: "https://tokenwise.example.com/report/abc?x=<script>",
       monthlySavingsUsd: 1234.4,
     });
-    expect(email.text).toContain("https://tokenwise.example.com/reports/abc?x=<script>");
+    expect(email.text).toContain("https://tokenwise.example.com/report/abc?x=<script>");
     expect(email.text).toContain("$1,234 a month");
     expect(email.html).not.toContain("<script>");
     expect(email.html).toContain("&lt;script&gt;");

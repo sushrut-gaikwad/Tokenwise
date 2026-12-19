@@ -10,7 +10,7 @@ export const ReportIdSchema = z.string().regex(REPORT_ID_PATTERN);
 export type ReportId = z.infer<typeof ReportIdSchema>;
 
 /** Path of a report's public page. */
-export const reportPath = (id: ReportId) => `/reports/${id}`;
+export const reportPath = (id: ReportId) => `/report/${id}`;
 
 /** POST /api/leads body: the lead form plus the saved report it refers to. */
 export const LeadSubmissionSchema = LeadSchema.extend({ reportId: ReportIdSchema });

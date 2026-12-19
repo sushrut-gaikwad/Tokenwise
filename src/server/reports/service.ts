@@ -138,12 +138,19 @@ export async function getPublicReport(id: string, store: ReportStore): Promise<P
   const parsed = StoredReportRowSchema.safeParse(row);
   if (!parsed.success) return null;
   const { report, sources } = parsed.data.result as unknown as ReportPayload;
+  // Defence in depth: rows written by createReport never contain labels, but a row written any
+  // other way might. Free text is removed again before anything is made public.
+  const lines = report.lines.map((line) => {
+    const { label: _label, ...rest } = line;
+    void _label;
+    return rest;
+  });
   return {
     id: parsed.data.id,
     createdAt: parsed.data.created_at.toISOString(),
     pricingCatalogVersion: parsed.data.pricing_catalog_version,
-    workload: parsed.data.workload,
-    report,
+    workload: sanitiseWorkload(parsed.data.workload),
+    report: { ...report, lines },
     sources,
   };
 }

@@ -56,7 +56,7 @@ works. Without the email values, leads are stored and the visitor is told no ema
 | `LLM_MAX_OUTPUT_TOKENS`      | Intake completion-token bound (default 2048)              |
 | `RESEND_API_KEY`             | Resend key for the report email                           |
 | `EMAIL_FROM`                 | Sender, on a domain verified in Resend                    |
-| `SITE_URL`                   | Public base URL used in email links, e.g. `https://…`     |
+| `SITE_URL`                   | Public base URL for email links, canonical and OG URLs     |
 | `EMAIL_DAILY_LIMIT`          | Emails per UTC day (default 100; ≤ your Resend quota)     |
 | `EMAIL_PER_RECIPIENT_DAILY_LIMIT` | Emails to one address per day (default 3)            |
 | `EMAIL_TIMEOUT_MS`           | Resend request timeout (default 8000)                     |

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { readSiteUrl } from "@/server/config";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -12,7 +13,11 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+// Absolute base for canonical, Open Graph and X URLs (SITE_URL, else Vercel's production domain).
+const siteUrl = readSiteUrl(process.env) ?? "http://localhost:3000";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: "TokenWise — LLM cost optimizer",
   description: "See what your LLM workload costs and where you could save.",
 };

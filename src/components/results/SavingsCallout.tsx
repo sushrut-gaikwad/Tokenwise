@@ -3,14 +3,12 @@
 import type { OptimisationReport } from "@/engine";
 import { formatUsd } from "./format";
 import { LeadCapture } from "./LeadCapture";
-import type { ReportActions } from "./report-actions";
+import { useReportInteraction } from "./ReportInteraction";
 import type { SavingsBand } from "./view-model";
 
 interface SavingsCalloutProps {
   band: SavingsBand;
   report: OptimisationReport;
-  actions: ReportActions;
-  onRequestConsultation: () => void;
 }
 
 /**
@@ -18,7 +16,8 @@ interface SavingsCalloutProps {
  * Low (< $50/month) or already efficient: an honest message and a price-drop alert signup.
  * Thresholds use provider savings only, never the hypothetical commitment discount.
  */
-export function SavingsCallout({ band, report, actions, onRequestConsultation }: SavingsCalloutProps) {
+export function SavingsCallout({ band, report }: SavingsCalloutProps) {
+  const { actions, requestConsultation } = useReportInteraction();
   const monthly = report.totals.savingsMonthlyUsd.beforeCommitment;
   const annual = report.totals.savingsAnnualUsd.beforeCommitment;
 
@@ -35,7 +34,7 @@ export function SavingsCallout({ band, report, actions, onRequestConsultation }:
         </p>
         <button
           type="button"
-          onClick={onRequestConsultation}
+          onClick={requestConsultation}
           className="mt-4 rounded-md bg-white px-5 py-2.5 text-base font-semibold text-teal-900 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
           Talk to Meterline

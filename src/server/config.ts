@@ -106,3 +106,16 @@ export function readStorageConfig(env: Record<string, string | undefined>): Stor
 export function readEmailConfig(env: Record<string, string | undefined>): EmailConfigResult {
   return readConfig(EmailEnvSchema, env);
 }
+
+/**
+ * The site's public origin, for canonical URLs, Open Graph tags and share links. From SITE_URL,
+ * else Vercel's production domain (VERCEL_PROJECT_PRODUCTION_URL, set by Vercel), else null.
+ * Never derived from the request's Host header.
+ */
+export function readSiteUrl(env: Record<string, string | undefined>): string | null {
+  const configured = z.url({ protocol: /^https?$/ }).safeParse(env.SITE_URL?.trim());
+  if (configured.success) return configured.data.replace(/\/+$/, "");
+  const vercel = env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  if (vercel && /^[a-z0-9.-]+$/i.test(vercel)) return `https://${vercel}`;
+  return null;
+}
