@@ -204,12 +204,65 @@ email), the shareable report URL with its OG image, and
 GitHub Actions CI (still not done). Deploy to Vercel and
 start the remaining required docs.
 
-## Day 5 — YYYY-MM-DD
-**Hours worked:** TODO
-**Shipped today:** TODO
-**Learned:** TODO
-**Stuck on:** TODO
-**Tomorrow:** TODO
+## Day 5 — 2026-12-19
+**Hours worked:** 4
+
+**Shipped today:** Added saved reports and lead capture.
+Clicking share or asking for the email now saves the
+report: the server takes only the workload, removes the
+free-text workload names, recomputes the results with the
+engine and stores them with a random 22-character id, the
+pricing catalogue version and the creation time. Leads
+(email, company, role, spend band) go in a separate
+private table that no public endpoint reads. A repeat
+submission updates the same lead instead of adding one.
+
+Connected Resend for the report email. The lead is always
+saved before the email is attempted, and the visitor is
+told exactly what happened: sent, not set up, daily limit
+reached, failed, or couldn't be confirmed after a timeout.
+Added per-IP limits on saving reports and leads, plus
+daily email limits overall and per address, so the form
+can't be used to flood someone's inbox.
+
+Built the public report page at /report/[id]. The
+dashboard renders on the server, with small client parts
+for the email form and sharing. Added a copy-link button,
+a not-found page for bad links, canonical URL, Open Graph
+and X large-image card metadata, and a generated social
+image showing annual savings and the cost reduction.
+Workload names are stripped again whenever a report is
+read, and tests check that no email or company name
+reaches the page, metadata or image text.
+
+Neon wasn't working for me during setup, so I switched
+the database to Supabase, which the spec allows. This
+meant replacing Neon's HTTP driver with a standard
+Postgres driver (postgres.js); the tables and queries
+didn't change. 141 tests pass and the production build
+succeeds.
+
+**Learned:** Sending the email and saving the lead have to
+be separate steps with the lead saved first, otherwise an
+email failure loses the lead. A timeout doesn't mean the
+email wasn't sent, so the app can't claim either outcome.
+Shared pages need care beyond the page itself: metadata,
+the social image and the data Next.js sends to the
+browser are all public too. Neon's serverless driver only
+works with Neon, while a standard driver works with any
+Postgres host.
+
+**Stuck on:** Nothing is verified on a live deployment
+yet. Supabase, Resend and the Vercel environment variables
+still need to be set up, then the verification script run
+against the deployed URL. A bad report link shows the
+not-found page but returns HTTP 200 because the page
+streams. GitHub Actions CI is still not set up.
+
+**Tomorrow:** Finish the Supabase and Vercel setup, run
+the migrations and the share-page check on the live URL.
+Add GitHub Actions CI, run Lighthouse on the deployed
+site, and write the remaining required docs.
 
 ## Day 6 — YYYY-MM-DD
 **Hours worked:** TODO
