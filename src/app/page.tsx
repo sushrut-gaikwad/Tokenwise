@@ -6,9 +6,9 @@ import { Faq } from "./_home/Faq";
 
 const TRUST_POINTS = [
   "Free, no sign-up",
+  "No API keys needed",
   "Official list prices",
   "No AI in the maths",
-  "Email never shown on shared reports",
 ] as const;
 
 function CheckIcon() {
@@ -96,7 +96,7 @@ export default async function Home() {
             ))}
           </ul>
 
-          <ul className="mt-8 flex flex-col items-center gap-x-6 gap-y-2 text-sm text-zinc-700 sm:flex-row">
+          <ul className="mt-8 flex max-w-3xl flex-col items-center gap-x-6 gap-y-2 text-sm text-zinc-700 sm:flex-row sm:flex-wrap sm:justify-center">
             {TRUST_POINTS.map((point) => (
               <li key={point} className="flex items-center gap-1.5">
                 <CheckIcon />
