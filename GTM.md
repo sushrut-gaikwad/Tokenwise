@@ -30,8 +30,7 @@ calculator should answer exactly those questions.
 - **Reddit:** r/LLMDevs, r/LangChain and r/SaaS, where threads about runaway API bills already
   appear (see `CUSTOMER_CONVERSATIONS.md`).
 - **X:** AI engineers who post model launches and price comparisons.
-- **Provider communities:** the OpenAI Developer Community forum and providers' Discord servers,
-  where pricing changes are discussed the day they land.
+- **Provider communities:** the OpenAI Developer Community forum and providers' Discord servers.
 - **Newsletters and podcasts for AI engineers**, such as Latent Space.
 
 ## First 100 users in 30 days, no paid budget
@@ -75,4 +74,4 @@ the gateway has that data. The price-drop signup on the results page is the star
 | Reports with savings over $1,000/month | 20 |
 | Meterline calls requested | 3 |
 
-If completed reports are under 10% of visitors, the input form is the problem, not distribution.
+Under 10% of visitors completing a report means the form is the problem, not distribution.

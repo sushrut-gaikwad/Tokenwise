@@ -17,14 +17,13 @@
 - Gross profit per customer: $8,000 × 8% = **$640 a month**, $7,680 a year.
 - Lifetime gross profit (LTV): $640 × 24 = **$15,360**.
 
-Smaller customers matter less: at $2,000 a month of spend, LTV is $3,072.
+At $2,000 a month of spend, LTV is $3,072.
 
 ## Customer acquisition cost by channel
 
-TokenWise itself costs little to run. The intake LLM costs at most about $0.0026 per call (see
-`ARCHITECTURE.md`), and the daily cap stops it at $5 a day. Hosting, database and email are on
-free tiers at launch volumes. So CAC is mostly **people's time**, valued at $100 an hour
-(assumption).
+Running costs are tiny: at most about $0.0026 per intake call (`ARCHITECTURE.md`), capped at $5
+a day, with hosting, database and email on free tiers. CAC is mostly **people's time**, valued at
+$100 an hour (assumption).
 
 | Channel (from `GTM.md`) | Effort per month | Customers per month (assumption) | CAC |
 | --- | --- | --- | --- |
@@ -34,8 +33,7 @@ free tiers at launch volumes. So CAC is mostly **people's time**, valued at $100
 | Direct outreach with a prepared report | 20 hours = $2,000 | 2 | $1,000 |
 | Sales calls for every channel above | 2 hours a call, about 4 calls per customer = $800 | — | add $800 to each |
 
-Blended CAC is roughly **$1,800–$2,300** per customer, against an LTV of $15,360 at $10,000 a
-month of spend: LTV/CAC of about 7. At $2,000 a month of spend, LTV/CAC falls to about 1.5, which
+Blended CAC is roughly **$1,800–$2,300** per customer against an LTV of $15,360: LTV/CAC of about 7. At $2,000 a month of spend, LTV/CAC falls to about 1.5, which
 is why the Meterline call is only offered above $1,000 a month of savings.
 
 ## Conversion rates needed
