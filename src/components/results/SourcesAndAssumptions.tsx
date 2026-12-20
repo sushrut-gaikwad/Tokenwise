@@ -17,13 +17,15 @@ export function SourcesAndAssumptions({ report, sources }: { report: Optimisatio
   return (
     <section aria-labelledby="results-sources-heading" className="rounded-lg border border-zinc-200 bg-white p-4 sm:p-6">
       <h3 id="results-sources-heading" className="text-base font-semibold text-zinc-900">Sources and assumptions</h3>
-      <p className="mt-1 text-sm text-zinc-700">
-        Calculated by fixed rules from published list prices (pricing catalogue {report.catalogVersion}). No AI is used
-        for prices, savings or recommendations.
+      <p className="mt-1 text-sm text-zinc-600">
+        Calculated from published list prices (catalogue {report.catalogVersion}). No AI is used in the maths.
       </p>
 
-      <h4 className="mt-4 text-sm font-semibold text-zinc-900">Assumptions</h4>
-      <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-zinc-700">
+      <details className="mt-4 text-sm">
+      <summary className="cursor-pointer font-medium text-teal-900 underline">
+        Assumptions ({report.warnings.length + 3})
+      </summary>
+      <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-zinc-700">
         {report.warnings.map((warning) => (
           <li key={warning.code}>{warning.message}</li>
         ))}
@@ -34,8 +36,9 @@ export function SourcesAndAssumptions({ report, sources }: { report: Optimisatio
         </li>
         <li>Meterline committed capacity: a hypothetical flat {formatPercent(a.commitmentDiscount)} off list price.</li>
       </ul>
+      </details>
 
-      <details className="mt-4 text-sm">
+      <details className="mt-3 text-sm">
         <summary className="cursor-pointer font-medium text-teal-900 underline">
           Pricing sources ({sources.pricing.length})
         </summary>

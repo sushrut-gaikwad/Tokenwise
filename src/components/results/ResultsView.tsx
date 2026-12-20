@@ -37,7 +37,7 @@ export function ResultsView({
   payload,
   source,
   heading = "Your results",
-  description = "Based on the workload above. Change the form and recalculate to update.",
+  description,
   focusOnMount = true,
   shareUrl,
   step,
@@ -62,7 +62,7 @@ export function ResultsView({
           ) : (
             <h2 id="results-heading" className={HEADING_CLASS}>{heading}</h2>
           )}
-          <p className="mt-1 text-sm text-zinc-700">{description}</p>
+          {description ? <p className="mt-1 text-sm text-zinc-700">{description}</p> : null}
           </div>
         </div>
 

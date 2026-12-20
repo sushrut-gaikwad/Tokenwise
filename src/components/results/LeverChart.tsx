@@ -66,9 +66,7 @@ export function LeverChart({ levers }: { levers: LeverSavings }) {
     <figure aria-labelledby={headingId} className="rounded-lg border border-zinc-200 bg-white p-4 sm:p-6">
       <figcaption id={headingId}>
         <span className="block text-base font-semibold text-zinc-900">Monthly savings by lever</span>
-        <span className="mt-1 block text-sm text-zinc-700">
-          Each lever is measured after the ones above it, so the bars add up to the total without double counting.
-        </span>
+        <span className="mt-1 block text-sm text-zinc-600">Applied in order, so the bars add up to the total.</span>
       </figcaption>
 
       <ol className="mt-4 space-y-2">

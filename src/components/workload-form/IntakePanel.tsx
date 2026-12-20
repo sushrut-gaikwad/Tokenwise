@@ -86,18 +86,12 @@ export function IntakePanel({ onExtracted }: IntakePanelProps) {
             Describe it in plain English <span className="font-normal text-zinc-500">(optional)</span>
           </>
         }
-      >
-        Skip this if you&apos;d rather fill in the form yourself.
-      </StepHeading>
+      />
 
       <div className="mt-5 rounded-xl border border-teal-200 bg-gradient-to-b from-teal-50 to-white p-4 shadow-sm sm:p-6">
-      <label htmlFor={ids.text} className="block text-sm font-medium text-zinc-900">
+      <label htmlFor={ids.text} className="sr-only">
         Your workload
       </label>
-      <p id={ids.hint} className="mt-1 text-sm text-zinc-600">
-        AI fills in the form below for you to review. Costs and recommendations are then calculated
-        by fixed rules, not by AI. Your text is sent to Groq to do this, so don&apos;t include secrets.
-      </p>
       <textarea
         id={ids.text}
         ref={textRef}
@@ -107,13 +101,13 @@ export function IntakePanel({ onExtracted }: IntakePanelProps) {
         rows={4}
         aria-describedby={`${ids.hint} ${ids.count}`}
         placeholder="We run a support bot on GPT-4-class models, about 40k chats a month, long system prompt, and a nightly job that tags 200k tickets."
-        className="mt-2 block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-base text-zinc-900 shadow-xs placeholder:text-zinc-500 hover:border-zinc-400 focus:border-teal-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-700/30 sm:text-sm"
+        className="block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-base text-zinc-900 shadow-xs placeholder:text-zinc-500 hover:border-zinc-400 focus:border-teal-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-700/30 sm:text-sm"
       />
       <p id={ids.count} className="mt-1 text-right text-xs text-zinc-500">
-        {remaining.toLocaleString("en-US")} characters left
+        {description.length > 0 ? `${remaining.toLocaleString("en-US")} characters left` : null}
       </p>
 
-      <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
         <button
           type="button"
           onClick={extract}
@@ -121,8 +115,11 @@ export function IntakePanel({ onExtracted }: IntakePanelProps) {
           aria-describedby={ids.status}
           className="rounded-lg bg-teal-800 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800 disabled:cursor-wait disabled:bg-teal-700"
         >
-          {loading ? "Reading your description…" : "Fill the form from my description"}
+          {loading ? "Reading your description…" : "Fill in the form for me"}
         </button>
+        <p id={ids.hint} className="text-xs text-zinc-500">
+          AI fills in the form for you to check. Text goes to Groq, so leave out secrets.
+        </p>
       </div>
 
       <div id={ids.status} aria-live="polite" className="mt-3 text-sm">

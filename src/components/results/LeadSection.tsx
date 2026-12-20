@@ -14,7 +14,7 @@ export function LeadSection() {
       </h3>
       <p className="mt-1 text-sm text-zinc-700">
         {consultation
-          ? "Leave your details and Meterline will get in touch to arrange a call."
+          ? "Meterline will get in touch to arrange a call."
           : "Get a link to this report in your inbox."}
       </p>
       <div className="mt-3">

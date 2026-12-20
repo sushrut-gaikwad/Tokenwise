@@ -24,8 +24,8 @@ const FIELD_LABELS: Record<IntakeFieldName, { label: string; domName: string }> 
   providerId: { label: "Provider", domName: "provider" },
   modelId: { label: "Model", domName: "model" },
   requestsPerMonth: { label: "Requests per month", domName: "requests" },
-  avgInputTokens: { label: "Avg input tokens", domName: "input-tokens" },
-  avgOutputTokens: { label: "Avg output tokens", domName: "output-tokens" },
+  avgInputTokens: { label: "Input tokens", domName: "input-tokens" },
+  avgOutputTokens: { label: "Output tokens", domName: "output-tokens" },
   taskType: { label: "Task type", domName: "task" },
   qualityRequirement: { label: "Quality requirement", domName: "quality" },
   cacheablePrefixPercent: { label: "Repeated prefix", domName: "prefix" },
@@ -173,13 +173,8 @@ export function WorkloadForm({ modelOptions, onValidSubmit, ref }: WorkloadFormP
 
   return (
     <section aria-labelledby="workload-form-heading">
-    <StepHeading step={2} id="workload-form-heading" title="Your workloads">
-      <span id="workload-form-intro">
-        One workload per distinct use of an LLM, such as a support chat or a nightly tagging job. All fields
-        are required unless marked optional. Your entries stay in this browser.
-      </span>
-    </StepHeading>
-    <form onSubmit={onSubmit} noValidate aria-describedby="workload-form-intro" className="mt-5 space-y-5">
+    <StepHeading step={2} id="workload-form-heading" title="Your workloads" />
+    <form onSubmit={onSubmit} noValidate aria-labelledby="workload-form-heading" className="mt-5 space-y-5">
 
       {restoreMessage ? (
         <div

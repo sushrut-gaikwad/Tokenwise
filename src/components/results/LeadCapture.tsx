@@ -111,7 +111,7 @@ export const LeadCapture = forwardRef<HTMLInputElement, LeadCaptureProps>(functi
         >
           {status.kind === "sending" ? "Sending…" : submitLabel}
         </button>
-        <p className="text-xs text-zinc-600">We never show your email or company on a shared report.</p>
+        <p className="text-xs text-zinc-500">Never shown on a shared report.</p>
       </div>
 
       <div id={ids.status} aria-live="polite" className="text-sm">

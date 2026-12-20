@@ -211,7 +211,6 @@ export function WorkloadLineFields({
           id={id("model")}
           provenance={provenance.modelId}
           label="Model"
-          hint={providerId ? undefined : "Choose a provider first"}
           error={lineErrors?.modelId?.message}
           className="lg:col-span-2"
         >
@@ -233,7 +232,6 @@ export function WorkloadLineFields({
           id={id("requests")}
           provenance={provenance.requestsPerMonth}
           label="Requests per month"
-          hint="Whole number, e.g. 40,000"
           error={lineErrors?.requestsPerMonth?.message}
           className="sm:col-span-2"
         >
@@ -244,6 +242,7 @@ export function WorkloadLineFields({
               type="text"
               inputMode="numeric"
               autoComplete="off"
+              placeholder="e.g. 40000"
               className={controlClassName}
             />
           )}
@@ -252,8 +251,7 @@ export function WorkloadLineFields({
         <FormField
           id={id("input-tokens")}
           provenance={provenance.avgInputTokens}
-          label="Avg input tokens"
-          hint="Per request, incl. system prompt"
+          label="Input tokens / request"
           error={lineErrors?.avgInputTokens?.message}
         >
           {(aria) => (
@@ -263,6 +261,7 @@ export function WorkloadLineFields({
               type="text"
               inputMode="numeric"
               autoComplete="off"
+              placeholder="incl. system prompt"
               className={controlClassName}
             />
           )}
@@ -271,8 +270,7 @@ export function WorkloadLineFields({
         <FormField
           id={id("output-tokens")}
           provenance={provenance.avgOutputTokens}
-          label="Avg output tokens"
-          hint="Per request"
+          label="Output tokens / request"
           error={lineErrors?.avgOutputTokens?.message}
         >
           {(aria) => (
@@ -292,7 +290,7 @@ export function WorkloadLineFields({
           id={id("prefix")}
           provenance={provenance.cacheablePrefixPercent}
           label="Repeated prefix"
-          hint="Share of input that's identical every request (system prompt, shared context). Used for caching."
+          hint="Same text in every request, like a system prompt"
           error={lineErrors?.cacheablePrefixPercent?.message}
           suffix="%"
           className="sm:col-span-1 lg:col-span-2"
@@ -313,7 +311,7 @@ export function WorkloadLineFields({
           id={id("batch")}
           provenance={provenance.batchablePercent}
           label="Can wait 24 hours"
-          hint="Share of requests that don't need an immediate answer. Used for batch pricing."
+          hint="Requests that don't need an instant answer"
           error={lineErrors?.batchablePercent?.message}
           suffix="%"
           className="sm:col-span-1 lg:col-span-2"

@@ -27,8 +27,7 @@ export function ShareReport({ url: knownUrl }: { url?: string }) {
     <section aria-labelledby="share-heading" className="rounded-lg border border-zinc-200 bg-white p-4 sm:p-6">
       <h3 id="share-heading" className="text-base font-semibold text-zinc-900">Share this report</h3>
       <p className="mt-1 text-sm text-zinc-700">
-        Anyone with the link can see the models, volumes and savings. It never shows your email, company or
-        workload names.
+        Shows models, volumes and savings. Never your email, company or workload names.
       </p>
       <div className="mt-3">
         {url ? (

@@ -21,16 +21,15 @@ export function HeadlineNumbers({ report }: { report: OptimisationReport }) {
   return (
     <div className="space-y-3">
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile label="Current monthly spend" value={formatUsd(t.baselineMonthlyUsd)} note="At list price, no caching or batch" />
-        <StatTile label="Optimised monthly spend" value={formatUsd(t.optimisedMonthlyUsd.beforeCommitment)} note="With provider pricing levers" />
-        <StatTile label="Annual savings" value={formatUsd(t.savingsAnnualUsd.beforeCommitment)} note="Provider savings × 12" emphasis />
-        <StatTile label="Savings" value={share === null ? "—" : formatPercent(share)} note="Of current spend" />
+        <StatTile label="Current monthly spend" value={formatUsd(t.baselineMonthlyUsd)} note="At list prices" />
+        <StatTile label="Optimised monthly spend" value={formatUsd(t.optimisedMonthlyUsd.beforeCommitment)} />
+        <StatTile label="Annual savings" value={formatUsd(t.savingsAnnualUsd.beforeCommitment)} emphasis />
+        <StatTile label="Cost reduction" value={share === null ? "—" : formatPercent(share)} />
       </dl>
-      <p className="rounded-lg border border-dashed border-zinc-400 bg-white p-3 text-sm text-zinc-800">
-        <span className="font-semibold">With Meterline committed capacity (hypothetical 20% off):</span>{" "}
-        {formatUsd(t.optimisedMonthlyUsd.afterCommitment)} a month, a further {formatUsd(commitmentMonthly)} a month (
-        {formatUsd(t.savingsAnnualUsd.afterCommitment)} a year in total). This discount is an assumption, not a provider
-        price, and is kept separate from the figures above.
+      <p className="text-sm text-zinc-600">
+        With Meterline committed capacity (an assumed 20% off, not a provider price):{" "}
+        <span className="font-medium text-zinc-900">{formatUsd(t.optimisedMonthlyUsd.afterCommitment)}/mo</span>, saving a
+        further {formatUsd(commitmentMonthly)}/mo.
       </p>
     </div>
   );

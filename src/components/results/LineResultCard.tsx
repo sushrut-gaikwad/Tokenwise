@@ -2,7 +2,7 @@ import { useId } from "react";
 import { QUALITY_REQUIREMENT_LABELS, TASK_TYPE_LABELS } from "@/domain";
 import type { LineResult, ModelOptionResult, TierBasis } from "@/engine";
 import { formatPercent, formatUsd } from "./format";
-import { LEVER_LABELS, PROVIDER_LEVERS, allocationSummary, lineTitle, savingsShare, splitLineWarnings } from "./view-model";
+import { allocationSummary, lineTitle, savingsShare, splitLineWarnings } from "./view-model";
 
 const BASIS_TEXT: Record<TierBasis, string> = {
   benchmark: "task benchmark",
@@ -71,7 +71,6 @@ export function LineResultCard({ line, index }: { line: LineResult; index: numbe
   const headingId = useId();
   const { quality, other } = splitLineWarnings(line);
   const share = savingsShare(line.baselineMonthlyUsd, line.savingsBeforeCommitmentMonthlyUsd);
-  const levers = PROVIDER_LEVERS.filter((key) => line.leverSavingsMonthlyUsd[key] !== 0);
 
   return (
     <article aria-labelledby={headingId} className="rounded-lg border border-zinc-300 bg-white p-4 shadow-sm sm:p-6">
@@ -102,6 +101,7 @@ export function LineResultCard({ line, index }: { line: LineResult; index: numbe
 
       <p className="mt-4 text-base text-zinc-900">{line.explanation}</p>
 
+      {line.strategy.allocations.length > 1 ? (
       <ul className="mt-2 space-y-1 text-sm text-zinc-700">
         {line.strategy.allocations.map((allocation) => {
           const details = allocationSummary(allocation);
@@ -113,16 +113,6 @@ export function LineResultCard({ line, index }: { line: LineResult; index: numbe
           );
         })}
       </ul>
-
-      {levers.length > 0 ? (
-        <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
-          {levers.map((key) => (
-            <div key={key} className="flex gap-1">
-              <dt className="text-zinc-700">{LEVER_LABELS[key].label}:</dt>
-              <dd className="font-medium tabular-nums text-zinc-900">{formatUsd(line.leverSavingsMonthlyUsd[key])}</dd>
-            </div>
-          ))}
-        </dl>
       ) : null}
 
       {quality.length > 0 ? (

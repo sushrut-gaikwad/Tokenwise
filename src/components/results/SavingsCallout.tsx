@@ -28,9 +28,7 @@ export function SavingsCallout({ band, report }: SavingsCalloutProps) {
           You could save {formatUsd(annual)} a year. Want help capturing it?
         </h3>
         <p className="mt-2 max-w-2xl text-teal-50">
-          Meterline sells committed-use LLM capacity at a discount and runs a routing gateway that sends each request to
-          the cheapest model that can handle it. A short call can tell you how much of the {formatUsd(monthly)} a month
-          you can realistically capture, and what committed capacity would add.
+          Meterline&apos;s discounted capacity and routing gateway can help you capture the {formatUsd(monthly)} a month.
         </p>
         <button
           type="button"
