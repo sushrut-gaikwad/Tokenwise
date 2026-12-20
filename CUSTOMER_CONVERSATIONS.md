@@ -4,13 +4,13 @@ Three conversations with people who use LLM APIs, followed by public discussions
 supporting research. Everything under "What they told me" is from my notes of the
 conversations; direct quotes are only what each person said word for word.
 
-## Conversation 1
+## Conversation 1 — Akash
 
-- **Name or initials:** TODO(user)
-- **Role:** TODO(user)
-- **Company stage:** TODO(user)
-- **Approximate monthly LLM spend:** TODO(user)
-- **Length and format:** TODO(user)
+- **Name:** Akash
+- **Role:** Software tester
+- **Company stage:** Large multinational company (MNC)
+- **Approximate monthly LLM spend:** $30–$50
+- **Length and format:** Phone call, 5–10 minutes
 
 ### What they told me
 
@@ -19,23 +19,32 @@ conversations; direct quotes are only what each person said word for word.
 
 ### Direct quotes
 
-TODO(user): at least three, word for word.
+> "Generally I know about the structing of the code and how the apis are used, but I have to be very careful in adjusting the parameters so I dont ruin the limits."
+
+> "Automated testing can exhaust all the limits if not handled properly."
+
+> "So just if I could knew if something wrong before I perform the actual operation"
 
 ### Most surprising thing
 
-TODO(user)
+His worry isn't the size of the monthly bill, which is small, but a single run going wrong:
+automated tests, or an agent caught in a loop, using up the account's limits before anyone
+notices. What he wants is a warning *before* he runs something, not a report afterwards.
 
 ### What it changed in the product
 
-TODO(user)
+It confirmed the core idea of TokenWise: estimate what a workload will cost before running it,
+from requests per month and tokens per request, rather than finding out from the bill. It did
+not change the product itself. A check that flags a workload likely to hit a provider's rate or
+spending limits before it runs is recorded as a future idea, not built.
 
-## Conversation 2
+## Conversation 2 — Sankalp
 
-- **Name or initials:** TODO(user)
-- **Role:** TODO(user)
-- **Company stage:** TODO(user)
-- **Approximate monthly LLM spend:** TODO(user)
-- **Length and format:** TODO(user)
+- **Name:** Sankalp
+- **Role:** Developer, personal project
+- **Company stage:** Personal project
+- **Approximate monthly LLM spend:** $10–$20
+- **Length and format:** Phone call, 5–10 minutes
 
 ### What they told me
 
@@ -44,23 +53,34 @@ TODO(user)
 
 ### Direct quotes
 
-TODO(user): at least three, word for word.
+> "When I was new to using the llm apis , I did almost everything on my own"
+
+> "Once while debugging a code I lost almost 20$ dollors without my understanding."
+
+> "I was very sad and frustrated at the same time, thank god! there was the limit set so didnt get my credit card bill to the sky."
 
 ### Most surprising thing
 
-TODO(user)
+The money was lost while debugging, not in production, and he only realised afterwards. What
+saved him was a spending limit he had set with the provider, so the most valuable protection was
+a simple hard cap, not a smarter model choice.
 
 ### What it changed in the product
 
-TODO(user)
+It confirmed two choices already in TokenWise. First, the "Repeated prefix" field and the prompt
+caching lever exist for exactly his case: the same large prompt sent again and again is the part
+of a bill that caching makes cheaper. Second, TokenWise's own AI helper runs under a hard daily
+spending cap, the same kind of protection that saved him. His habit of starting with the best
+model and moving to cheaper ones later matches the quality requirement in the form and the
+"test it on your own prompts before switching" notes in the results.
 
-## Conversation 3
+## Conversation 3 — Vivekanand
 
-- **Name or initials:** TODO(user)
-- **Role:** TODO(user)
-- **Company stage:** TODO(user)
-- **Approximate monthly LLM spend:** TODO(user)
-- **Length and format:** TODO(user)
+- **Name:** Vivekanand
+- **Role:** Developer, personal project
+- **Company stage:** Personal project with real users
+- **Approximate monthly LLM spend:** $10–$20
+- **Length and format:** Phone call, 5–10 minutes
 
 ### What they told me
 
@@ -69,15 +89,25 @@ TODO(user)
 
 ### Direct quotes
 
-TODO(user): at least three, word for word.
+> "I used the paid APIs only once when I was developing a project for real users."
+
+> "I watched many youtube videos and articles to get the right way to do it, was a bit scared of sharing api keys on third party sites."
+
+> "And if I were about to use any app to track my apis , i would be cautious on giving them any keys"
 
 ### Most surprising thing
 
-TODO(user)
+Trust decides whether he would use a tool like this at all. He chose models from YouTube videos
+and articles rather than from benchmarks, and he would hesitate to use any cost tool that asked
+for his API keys.
 
 ### What it changed in the product
 
-TODO(user)
+TokenWise never asks for API keys: you describe your usage instead of connecting an account. That
+wasn't stated anywhere on the page, so after this conversation the landing page now says
+"No API keys needed" in the row under the main buttons. His reliance on videos and articles also
+supports showing a public benchmark or provider document behind every quality rating, so a
+recommendation doesn't depend on whoever he happened to watch.
 
 ---
 

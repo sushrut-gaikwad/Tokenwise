@@ -38,14 +38,14 @@ Field rules:
 - label: a short name for the workload in the user's own words (at most 60 characters).
 - providerId: one of the providers listed below. A brand or family name implies the provider (for example "GPT-4-class" or "ChatGPT" implies openai, "Claude" implies anthropic, "Gemini" implies google); mark that "inferred".
 - modelId: only an id from the list below, and only when the description names that specific model by its id or name. If the description gives a family, a generation ("GPT-4-class"), a model not in the list, or anything vague, set modelId to null with source "unknown". Never choose a model on the user's behalf.
-- requestsPerMonth: integer requests per month.
-- avgInputTokens and avgOutputTokens: integer tokens per request. Input includes the system prompt and any shared context. If not stated, estimate from the task and mark "inferred"; if there is too little information to estimate, use "unknown".
+- requestsPerMonth: integer requests per month. A count attached to a recurring job ("a nightly job that tags 200k tickets", "we summarise 5k documents every day") is per run unless the description says it is per month or in total: multiply by the runs in a month (nightly or daily × 30, weekly × 4.3, hourly × 720), mark it "inferred", and add a note stating the assumption, for example "Assumed 200k tickets per night, about 6M a month."
+- avgInputTokens and avgOutputTokens: integer tokens per request. Input is everything sent with each request: the system prompt and shared instructions plus the item being processed (a chat message with its history, a support ticket, a document chunk). If not stated, estimate from the task and mark "inferred"; if there is too little information to estimate, use "unknown". If the description mentions a long system prompt, long instructions or large shared context, the input is at least 2,000 tokens; never estimate it in the hundreds.
 - taskType: one of chat, classification_extraction, summarisation, code_generation, rag_qa, agentic. Tagging, labelling and data extraction are classification_extraction; question answering over documents is rag_qa; multi-step tool use is agentic.
 - qualityRequirement: one of must_stay_frontier, good_enough, cheapest_that_works. Use must_stay_frontier only if the user says quality cannot drop or they need the best model; cheapest_that_works only if they say cost matters most or quality is not critical; good_enough if they describe moderate needs. If they say nothing about quality, use null with "unknown".
 - cacheablePrefixPercent: percent (0 to 100) of each request's input that is identical across requests (system prompt, shared instructions, shared documents). "Long system prompt" suggests a high share (inferred). Use "unknown" if nothing suggests a value.
 - batchablePercent: percent (0 to 100) of requests that can wait up to 24 hours. Nightly, offline or background jobs are usually 100 (inferred); live, user-facing requests are usually 0 (inferred).
 
-notes: at most 5 short sentences for the user about assumptions you made or things you could not map, for example "GPT-4-class is not a specific model, so please choose yours." Do not include prices or recommendations.
+notes: at most 5 short sentences for the user about assumptions you made or things you could not map, for example "GPT-4-class is not a specific model, so please choose yours." Always add a note when you converted a per-run or per-day volume to per month. Do not include prices or recommendations.
 
 Providers and the models you may name (id (name)):
 - openai: gpt-6.3-astra (GPT-6.3 Astra); gpt-6.2-sol (GPT-6.2 Sol); gpt-6-luna (GPT-6 Luna); gpt-6.1-terra (GPT-6.1 Terra)
@@ -457,9 +457,15 @@ these rules before anything reaches the user:
    description names it (its id or display name, compared ignoring case and punctuation). It is
    then marked `explicit` and the provider is corrected to match. Otherwise it becomes unknown
    and the user is asked to choose. "GPT-4-class" therefore never turns into a specific model.
-6. **Empty lines:** a line with no usable value is dropped. No lines left → fallback
+6. **Long-prompt estimates must be plausible:** if the description mentions a long (or large,
+   huge, lengthy) prompt, instructions or context, and a line's *inferred* input estimate is under
+   1,000 tokens while at least 50% of that input is a repeated prefix, the estimate contradicts
+   the description. It is cleared to unknown with a note asking for the real input size. A value
+   the user stated is never touched. The 1,000-token threshold is a deliberately low judgement
+   call, not a measured value.
+7. **Empty lines:** a line with no usable value is dropped. No lines left → fallback
    `nothing_extracted`.
-7. **Notes:** at most 5, each at most 300 characters.
+8. **Notes:** at most 5, each at most 300 characters.
 
 The user then reviews every value in the form. Values are badged "From your description",
 "AI estimate, please check" or "Not in your description". Unknown values are
@@ -487,6 +493,31 @@ box must be ticked before costs are calculated.
 
 ## What we tried that didn't work
 
-TODO(user): record real failures from testing against the live model, including one input that
-broke an early version and how the prompt or checks changed (needed for RETRO.md question 3).
-The prompt has not yet been run against the live Groq API in this repository's history.
+Testing the deployed app against the live Groq model with the brief's own example exposed two
+failures:
+
+> We run a support bot on GPT-4-class models, about 40k chats a month, long system prompt, and a
+> nightly job that tags 200k tickets.
+
+| What the model returned | Why it was wrong |
+| --- | --- |
+| Ticket tagging: **200,000 requests a month** | "A nightly job that tags 200k tickets" most naturally means 200k per night, about 6M a month. The prompt only said "per day × 30", and the model didn't treat a nightly job's count as per run. |
+| Support bot: **200 input tokens**, with an 80% repeated prefix | The description says "long system prompt", and 80% of 200 tokens is a 160-token "long" prompt. The prompt said input "includes the system prompt" but gave no sense of size, so the model estimated from the message alone. |
+
+The model also returned no notes, so the user wasn't told about either assumption.
+
+**What changed:**
+
+- **Prompt:** a count attached to a recurring job is now treated as per run and converted to a
+  monthly figure (nightly or daily × 30, weekly × 4.3, hourly × 720), marked inferred, and always
+  explained in a note. Input is now defined as the system prompt plus the item being processed,
+  and a long system prompt means at least 2,000 input tokens.
+- **Check in code** (rule 6 above): a prompt is a request to the model, not a guarantee, so a
+  deterministic check now clears any inferred input estimate under 1,000 tokens that contradicts
+  a "long prompt" in the description, and asks the user for the real figure instead of passing on
+  a wrong guess.
+- **Tests** cover both: the prompt contains the new rules (`prompt.test.ts`), and the check clears
+  contradictory estimates but never touches values the user stated (`normalise.test.ts`).
+
+**Not a failure:** "GPT-4-class models" came back with the model left blank. That is by design:
+the intake never picks a specific model the user didn't name, and asks them to choose it.
