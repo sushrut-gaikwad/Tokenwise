@@ -55,8 +55,8 @@ flowchart LR
    a model is kept only if the description names it, and every field is marked stated, estimated
    or unknown. Any failure (timeout, invalid JSON, schema mismatch, limits, no config) returns a
    fallback with a message, and the manual form keeps working.
-3. **Review.** Extracted values fill the form with badges ("From your description", "Estimated by
-   AI. Please check", "Not in your description"). If any AI values are present, the visitor must
+3. **Review.** Extracted values fill the form with badges ("From your description", "AI estimate,
+   please check", "Not in your description"). If any AI values are present, the visitor must
    tick a review box before calculating. Editing a field clears its badge.
 4. **Calculate.** `POST /api/calculate` validates the workload with `WorkloadSchema` and runs
    `optimiseWorkload` against the source-cited pricing catalogue and quality tiers. No AI, no

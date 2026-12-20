@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
+import { StepHeading } from "./StepHeading";
 import type { IntakeLine } from "@/domain";
 // Zod-free constants: this panel is server-rendered and part of the page's first JavaScript.
 import { INTAKE_FALLBACK_MESSAGES, INTAKE_MAX_DESCRIPTION_CHARS } from "@/domain/intake-messages";
@@ -76,22 +77,27 @@ export function IntakePanel({ onExtracted }: IntakePanelProps) {
   const loading = state.kind === "loading";
 
   return (
-    <section
-      aria-labelledby={`${ids.text}-heading`}
-      className="rounded-lg border border-teal-200 bg-teal-50/60 p-4 sm:p-6"
-    >
-      <h2 id={`${ids.text}-heading`} className="text-base font-semibold text-zinc-900">
-        Describe it in your own words <span className="font-normal text-zinc-700">(optional)</span>
-      </h2>
-      <p id={ids.hint} className="mt-1 text-sm text-zinc-700">
-        AI fills in the form below for you to review. It only reads your description: costs and
-        recommendations are calculated afterwards by fixed rules, not by AI. Your text is sent to
-        Groq to do this; don&apos;t include secrets.
-      </p>
+    <section aria-labelledby={`${ids.text}-heading`}>
+      <StepHeading
+        step={1}
+        id={`${ids.text}-heading`}
+        title={
+          <>
+            Describe it in plain English <span className="font-normal text-zinc-500">(optional)</span>
+          </>
+        }
+      >
+        Skip this if you&apos;d rather fill in the form yourself.
+      </StepHeading>
 
-      <label htmlFor={ids.text} className="mt-3 block text-sm font-medium text-zinc-900">
+      <div className="mt-5 rounded-xl border border-teal-200 bg-gradient-to-b from-teal-50 to-white p-4 shadow-sm sm:p-6">
+      <label htmlFor={ids.text} className="block text-sm font-medium text-zinc-900">
         Your workload
       </label>
+      <p id={ids.hint} className="mt-1 text-sm text-zinc-600">
+        AI fills in the form below for you to review. Costs and recommendations are then calculated
+        by fixed rules, not by AI. Your text is sent to Groq to do this, so don&apos;t include secrets.
+      </p>
       <textarea
         id={ids.text}
         ref={textRef}
@@ -101,9 +107,9 @@ export function IntakePanel({ onExtracted }: IntakePanelProps) {
         rows={4}
         aria-describedby={`${ids.hint} ${ids.count}`}
         placeholder="We run a support bot on GPT-4-class models, about 40k chats a month, long system prompt, and a nightly job that tags 200k tickets."
-        className="mt-1 block w-full rounded-md border border-zinc-400 bg-white px-3 py-2 text-base text-zinc-900 shadow-sm placeholder:text-zinc-500 focus:border-teal-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 sm:text-sm"
+        className="mt-2 block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-base text-zinc-900 shadow-xs placeholder:text-zinc-500 hover:border-zinc-400 focus:border-teal-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-700/30 sm:text-sm"
       />
-      <p id={ids.count} className="mt-1 text-xs text-zinc-600">
+      <p id={ids.count} className="mt-1 text-right text-xs text-zinc-500">
         {remaining.toLocaleString("en-US")} characters left
       </p>
 
@@ -113,7 +119,7 @@ export function IntakePanel({ onExtracted }: IntakePanelProps) {
           onClick={extract}
           disabled={loading}
           aria-describedby={ids.status}
-          className="rounded-md bg-teal-800 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800 disabled:cursor-wait disabled:bg-teal-700"
+          className="rounded-lg bg-teal-800 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800 disabled:cursor-wait disabled:bg-teal-700"
         >
           {loading ? "Reading your description…" : "Fill the form from my description"}
         </button>
@@ -127,7 +133,7 @@ export function IntakePanel({ onExtracted }: IntakePanelProps) {
           <div className="rounded-md border border-teal-700 bg-white p-3 text-zinc-900">
             <p className="font-medium">
               Filled in {state.count} {state.count === 1 ? "workload" : "workloads"}. Review every
-              field below before calculating: values marked “Estimated by AI” are guesses, and
+              field below before calculating: values marked “AI estimate” are guesses, and
               fields marked “Not in your description” need your input.
             </p>
             {state.notes.length > 0 ? (
@@ -139,6 +145,7 @@ export function IntakePanel({ onExtracted }: IntakePanelProps) {
             ) : null}
           </div>
         ) : null}
+      </div>
       </div>
     </section>
   );

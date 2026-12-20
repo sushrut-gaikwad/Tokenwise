@@ -462,7 +462,7 @@ these rules before anything reaches the user:
 7. **Notes:** at most 5, each at most 300 characters.
 
 The user then reviews every value in the form. Values are badged "From your description",
-"Estimated by AI. Please check" or "Not in your description. Please fill in". Unknown values are
+"AI estimate, please check" or "Not in your description". Unknown values are
 left empty, so the form can't be submitted until the user fills them. A "checked the values"
 box must be ticked before costs are calculated.
 

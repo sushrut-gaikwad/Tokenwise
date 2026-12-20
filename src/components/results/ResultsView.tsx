@@ -20,6 +20,8 @@ interface ResultsViewProps {
   focusOnMount?: boolean;
   /** The public link, when the report is already saved. */
   shareUrl?: string;
+  /** Step number shown beside the heading in the calculator flow. */
+  step?: number;
 }
 
 const HEADING_CLASS = "text-2xl font-bold text-zinc-900 focus:outline-none sm:text-3xl";
@@ -38,19 +40,30 @@ export function ResultsView({
   description = "Based on the workload above. Change the form and recalculate to update.",
   focusOnMount = true,
   shareUrl,
+  step,
 }: ResultsViewProps) {
   const { report, sources } = payload;
 
   return (
     <ReportInteractionProvider source={source}>
       <section aria-labelledby="results-heading" className="space-y-6">
-        <div>
+        <div className="flex gap-3">
+          {step ? (
+            <span
+              aria-hidden="true"
+              className="mt-1 flex size-7 shrink-0 items-center justify-center rounded-full bg-teal-800 text-sm font-semibold text-white"
+            >
+              {step}
+            </span>
+          ) : null}
+          <div className="min-w-0">
           {focusOnMount ? (
             <FocusHeading id="results-heading" className={HEADING_CLASS}>{heading}</FocusHeading>
           ) : (
             <h2 id="results-heading" className={HEADING_CLASS}>{heading}</h2>
           )}
           <p className="mt-1 text-sm text-zinc-700">{description}</p>
+          </div>
         </div>
 
         <HeadlineNumbers report={report} />

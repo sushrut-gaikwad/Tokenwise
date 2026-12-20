@@ -23,7 +23,7 @@ const ResultsView = dynamic(() => import("../results/ResultsView").then((m) => m
 const WorkloadForm = dynamic(() => import("./WorkloadForm").then((m) => m.WorkloadForm), {
   ssr: false,
   loading: () => (
-    <div aria-busy="true" className="h-96 animate-pulse rounded-lg bg-zinc-100">
+    <div aria-busy="true" className="h-96 animate-pulse rounded-xl bg-zinc-200/60">
       <span className="sr-only">Loading the workload form…</span>
     </div>
   ),
@@ -65,13 +65,13 @@ export function WorkloadInput({ modelOptions }: WorkloadInputProps) {
   };
 
   return (
-    <div className="space-y-10">
-      <div className="space-y-8">
+    <div className="space-y-12">
+      <div className="space-y-12">
         <IntakePanel onExtracted={(lines) => formRef.current?.loadExtractedLines(lines) ?? false} />
         {isClient ? (
           <WorkloadForm ref={formRef} modelOptions={modelOptions} onValidSubmit={calculate} />
         ) : (
-          <div aria-busy="true" className="h-96 animate-pulse rounded-lg bg-zinc-100">
+          <div aria-busy="true" className="h-96 animate-pulse rounded-xl bg-zinc-200/60">
             <span className="sr-only">Loading the workload form…</span>
           </div>
         )}
@@ -82,7 +82,7 @@ export function WorkloadInput({ modelOptions }: WorkloadInputProps) {
           <p role="alert" className="rounded-md border border-red-700 bg-red-50 p-3 text-sm text-red-800">{state.message}</p>
         ) : null}
       </div>
-      {state.kind === "ready" ? <ResultsView key={state.calculation} payload={state.payload} source={{ workload: state.workload }} /> : null}
+      {state.kind === "ready" ? <ResultsView key={state.calculation} step={3} payload={state.payload} source={{ workload: state.workload }} /> : null}
     </div>
   );
 }

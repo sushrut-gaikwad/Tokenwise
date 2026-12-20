@@ -13,6 +13,8 @@ import {
 import { hasAiFilledValues, intakeLinesToFormValues } from "./intake-to-form";
 import type { ModelOption } from "./model-options";
 import { loadWorkloadDraft, saveWorkloadDraft, type DraftRestoreStatus } from "./storage";
+import { ErrorIcon } from "./FormField";
+import { StepHeading } from "./StepHeading";
 import { fieldDomId, WorkloadLineFields } from "./WorkloadLineFields";
 
 const SAVE_DEBOUNCE_MS = 300;
@@ -38,6 +40,11 @@ const RESTORE_MESSAGES: Partial<Record<DraftRestoreStatus, string>> = {
 
 interface ErrorSummaryItem {
   href: string;
+  /** 1-based workload number, or null for a form-level problem. */
+  workload: number | null;
+  /** Short link text, e.g. "Model". */
+  field: string;
+  /** Full sentence for screen readers, e.g. "Workload 1, Model: Choose a model". */
   text: string;
 }
 
@@ -54,13 +61,15 @@ function collectErrors(
       if (message) {
         items.push({
           href: `#${fieldDomId(fieldKey, meta.domName)}`,
+          workload: index + 1,
+          field: meta.label,
           text: `Workload ${index + 1}, ${meta.label}: ${message}`,
         });
       }
     }
   });
   const rootMessage = errors.lines?.root?.message ?? errors.lines?.message ?? errors.root?.message;
-  if (rootMessage) items.push({ href: "#workload-form-actions", text: rootMessage });
+  if (rootMessage) items.push({ href: "#workload-form-actions", workload: null, field: rootMessage, text: rootMessage });
   return items;
 }
 
@@ -163,12 +172,14 @@ export function WorkloadForm({ modelOptions, onValidSubmit, ref }: WorkloadFormP
   };
 
   return (
-    <div className="space-y-8">
-    <form onSubmit={onSubmit} noValidate aria-describedby="workload-form-intro" className="space-y-6">
-      <p id="workload-form-intro" className="text-sm text-zinc-700">
-        Add one workload per distinct use of an LLM. All fields are required unless marked optional.
-        Your entries are saved in this browser only.
-      </p>
+    <section aria-labelledby="workload-form-heading">
+    <StepHeading step={2} id="workload-form-heading" title="Your workloads">
+      <span id="workload-form-intro">
+        One workload per distinct use of an LLM, such as a support chat or a nightly tagging job. All fields
+        are required unless marked optional. Your entries stay in this browser.
+      </span>
+    </StepHeading>
+    <form onSubmit={onSubmit} noValidate aria-describedby="workload-form-intro" className="mt-5 space-y-5">
 
       {restoreMessage ? (
         <div
@@ -192,31 +203,7 @@ export function WorkloadForm({ modelOptions, onValidSubmit, ref }: WorkloadFormP
         </div>
       ) : null}
 
-      {submitCount > 0 && errorItems.length > 0 ? (
-        <div
-          role="alert"
-          aria-labelledby="workload-error-summary-title"
-          className="rounded-md border-2 border-red-700 bg-red-50 p-4"
-        >
-          <h2 id="workload-error-summary-title" className="text-base font-semibold text-red-800">
-            {errorItems.length === 1
-              ? "There is 1 problem to fix"
-              : `There are ${errorItems.length} problems to fix`}
-          </h2>
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
-            {errorItems.map((item) => (
-              <li key={item.href + item.text}>
-                <a
-                  href={item.href}
-                  className="text-red-800 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-800"
-                >
-                  {item.text}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+      {submitCount > 0 && errorItems.length > 0 ? <ErrorSummary items={errorItems} /> : null}
 
       <div className="space-y-4">
         {fields.map((field, index) => (
@@ -243,7 +230,7 @@ export function WorkloadForm({ modelOptions, onValidSubmit, ref }: WorkloadFormP
 
       <div
         id="workload-form-actions"
-        className="flex flex-col-reverse gap-3 border-t border-zinc-200 pt-4 sm:flex-row sm:items-center sm:justify-between"
+        className="flex flex-col-reverse gap-4 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-5"
       >
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <button
@@ -254,7 +241,7 @@ export function WorkloadForm({ modelOptions, onValidSubmit, ref }: WorkloadFormP
             onClick={() =>
               append(createEmptyLine(), { focusName: `lines.${fields.length}.label` })
             }
-            className="rounded-md border border-teal-800 bg-white px-4 py-2 text-sm font-semibold text-teal-900 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800 disabled:cursor-not-allowed disabled:border-zinc-300 disabled:text-zinc-500"
+            className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-semibold text-zinc-900 shadow-xs hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800 disabled:cursor-not-allowed disabled:text-zinc-400"
           >
             + Add another workload
           </button>
@@ -271,7 +258,7 @@ export function WorkloadForm({ modelOptions, onValidSubmit, ref }: WorkloadFormP
                 setRestoreMessage(undefined);
               }
             }}
-            className="rounded-md px-4 py-2 text-sm font-medium text-zinc-700 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-800"
+            className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-600 underline-offset-2 hover:text-zinc-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-800"
           >
             Start over
           </button>
@@ -303,13 +290,63 @@ export function WorkloadForm({ modelOptions, onValidSubmit, ref }: WorkloadFormP
         ) : null}
         <button
           type="submit"
-          className="rounded-md bg-teal-800 px-5 py-2.5 text-base font-semibold text-white shadow-sm hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+          className="rounded-lg bg-teal-800 px-6 py-2.5 text-base font-semibold text-white shadow-sm transition-colors hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
         >
           Calculate savings
         </button>
         </div>
       </div>
     </form>
+    </section>
+  );
+}
+
+/**
+ * Compact summary of what's missing, grouped by workload: "Workload 1: Model, Quality
+ * requirement". Each name links to its field; screen readers hear the full sentence.
+ */
+function ErrorSummary({ items }: { items: readonly ErrorSummaryItem[] }) {
+  const groups = new Map<number | null, ErrorSummaryItem[]>();
+  for (const item of items) groups.set(item.workload, [...(groups.get(item.workload) ?? []), item]);
+  const fieldCount = items.filter((item) => item.workload !== null).length;
+  const title =
+    fieldCount > 0
+      ? `Fill in ${fieldCount} ${fieldCount === 1 ? "field" : "fields"} to calculate your savings`
+      : "Fix this to calculate your savings";
+
+  return (
+    <div
+      role="alert"
+      aria-labelledby="workload-error-summary-title"
+      className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 sm:px-5"
+    >
+      <div className="flex gap-3">
+        <ErrorIcon className="mt-0.5 size-5 shrink-0 text-red-600" />
+        <div className="min-w-0">
+          <h2 id="workload-error-summary-title" className="text-sm font-semibold text-red-900">
+            {title}
+          </h2>
+          <ul className="mt-1.5 space-y-1 text-sm text-red-900">
+            {[...groups.entries()].map(([workload, groupItems]) => (
+              <li key={workload ?? "form"}>
+                {workload !== null ? <span className="font-medium">Workload {workload}: </span> : null}
+                {groupItems.map((item, index) => (
+                  <span key={item.href + item.text}>
+                    <a
+                      href={item.href}
+                      aria-label={item.text}
+                      className="underline decoration-red-300 underline-offset-2 hover:decoration-red-800 focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-800"
+                    >
+                      {item.field}
+                    </a>
+                    {index < groupItems.length - 1 ? ", " : null}
+                  </span>
+                ))}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
     </div>
   );
 }

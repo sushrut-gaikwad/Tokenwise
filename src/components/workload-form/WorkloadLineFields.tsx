@@ -97,33 +97,35 @@ export function WorkloadLineFields({
   return (
     <fieldset
       aria-labelledby={headingId}
-      className="rounded-lg border border-zinc-300 bg-white p-4 shadow-sm sm:p-6"
+      className="rounded-xl border border-zinc-200 bg-white shadow-sm"
     >
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h3 id={headingId} className="text-base font-semibold text-zinc-900">
-          {title}
-          {label?.trim() ? <span className="font-normal text-zinc-600">: {label.trim()}</span> : null}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 px-4 py-3 sm:px-6">
+        <h3 id={headingId} className="flex min-w-0 items-center gap-2 text-base font-semibold text-zinc-900">
+          <span className="rounded-md bg-zinc-100 px-2 py-0.5 text-xs font-semibold tracking-wide text-zinc-700 uppercase">
+            {title}
+          </span>
+          {label?.trim() ? <span className="truncate font-medium text-zinc-700">{label.trim()}</span> : null}
         </h3>
         {canRemove ? (
           <button
             type="button"
             onClick={onRemove}
-            className="rounded-md px-3 py-1.5 text-sm font-medium text-red-700 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+            className="rounded-lg px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
           >
             Remove<span className="sr-only"> {title}</span>
           </button>
         ) : null}
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-x-4 gap-y-5 p-4 sm:grid-cols-2 sm:p-6 lg:grid-cols-4">
+        <GroupLabel>What it does</GroupLabel>
         <FormField
           id={id("label")}
           provenance={provenance.label}
           label="Name"
           optional
-          hint="For example, “Support chat”"
           error={lineErrors?.label?.message}
-          className="sm:col-span-2 lg:col-span-4"
+          className="sm:col-span-2"
         >
           {(aria) => (
             <input
@@ -131,17 +133,50 @@ export function WorkloadLineFields({
               {...track("label")}
               type="text"
               autoComplete="off"
+              placeholder="e.g. Support chat"
               className={controlClassName}
             />
           )}
         </FormField>
 
+        <FormField id={id("task")} provenance={provenance.taskType} label="Task type" error={lineErrors?.taskType?.message}>
+          {(aria) => (
+            <select {...aria} {...track("taskType")} className={controlClassName}>
+              <option value="">Select a task type</option>
+              {TASK_TYPES.map((task) => (
+                <option key={task} value={task}>
+                  {TASK_TYPE_LABELS[task]}
+                </option>
+              ))}
+            </select>
+          )}
+        </FormField>
+
+        <FormField
+          id={id("quality")}
+          provenance={provenance.qualityRequirement}
+          label="Quality requirement"
+          error={lineErrors?.qualityRequirement?.message}
+        >
+          {(aria) => (
+            <select {...aria} {...track("qualityRequirement")} className={controlClassName}>
+              <option value="">Select a requirement</option>
+              {QUALITY_REQUIREMENTS.map((quality) => (
+                <option key={quality} value={quality}>
+                  {QUALITY_REQUIREMENT_LABELS[quality]}
+                </option>
+              ))}
+            </select>
+          )}
+        </FormField>
+
+        <GroupLabel>Current model</GroupLabel>
         <FormField
           id={id("provider")}
           provenance={provenance.providerId}
           label="Provider"
           error={lineErrors?.providerId?.message}
-          className="sm:col-span-1 lg:col-span-2"
+          className="lg:col-span-2"
         >
           {(aria) => (
             <select
@@ -178,7 +213,7 @@ export function WorkloadLineFields({
           label="Model"
           hint={providerId ? undefined : "Choose a provider first"}
           error={lineErrors?.modelId?.message}
-          className="sm:col-span-1 lg:col-span-2"
+          className="lg:col-span-2"
         >
           {(aria) => (
             <select {...aria} {...track("modelId")} className={controlClassName}>
@@ -193,12 +228,14 @@ export function WorkloadLineFields({
           )}
         </FormField>
 
+        <GroupLabel>Volume</GroupLabel>
         <FormField
           id={id("requests")}
           provenance={provenance.requestsPerMonth}
           label="Requests per month"
           hint="Whole number, e.g. 40,000"
           error={lineErrors?.requestsPerMonth?.message}
+          className="sm:col-span-2"
         >
           {(aria) => (
             <input
@@ -250,50 +287,15 @@ export function WorkloadLineFields({
           )}
         </FormField>
 
-        <FormField id={id("task")}
-          provenance={provenance.taskType} label="Task type" error={lineErrors?.taskType?.message}>
-          {(aria) => (
-            <select {...aria} {...track("taskType")} className={controlClassName}>
-              <option value="">Select a task type</option>
-              {TASK_TYPES.map((task) => (
-                <option key={task} value={task}>
-                  {TASK_TYPE_LABELS[task]}
-                </option>
-              ))}
-            </select>
-          )}
-        </FormField>
-
-        <FormField
-          id={id("quality")}
-          provenance={provenance.qualityRequirement}
-          label="Quality requirement"
-          error={lineErrors?.qualityRequirement?.message}
-          className="sm:col-span-2 lg:col-span-2"
-        >
-          {(aria) => (
-            <select
-              {...aria}
-              {...track("qualityRequirement")}
-              className={controlClassName}
-            >
-              <option value="">Select a quality requirement</option>
-              {QUALITY_REQUIREMENTS.map((quality) => (
-                <option key={quality} value={quality}>
-                  {QUALITY_REQUIREMENT_LABELS[quality]}
-                </option>
-              ))}
-            </select>
-          )}
-        </FormField>
-
+        <GroupLabel>Pricing levers</GroupLabel>
         <FormField
           id={id("prefix")}
           provenance={provenance.cacheablePrefixPercent}
-          label="Repeated prefix (%)"
-          hint="Share of input that is the same every request (system prompt, shared context)"
+          label="Repeated prefix"
+          hint="Share of input that's identical every request (system prompt, shared context). Used for caching."
           error={lineErrors?.cacheablePrefixPercent?.message}
-          className="lg:col-span-2"
+          suffix="%"
+          className="sm:col-span-1 lg:col-span-2"
         >
           {(aria) => (
             <input
@@ -302,7 +304,7 @@ export function WorkloadLineFields({
               type="text"
               inputMode="decimal"
               autoComplete="off"
-              className={controlClassName}
+              className={`${controlClassName} pr-9`}
             />
           )}
         </FormField>
@@ -310,10 +312,11 @@ export function WorkloadLineFields({
         <FormField
           id={id("batch")}
           provenance={provenance.batchablePercent}
-          label="Can wait 24 hours (%)"
-          hint="Share of requests that don't need an immediate answer"
+          label="Can wait 24 hours"
+          hint="Share of requests that don't need an immediate answer. Used for batch pricing."
           error={lineErrors?.batchablePercent?.message}
-          className="lg:col-span-2"
+          suffix="%"
+          className="sm:col-span-1 lg:col-span-2"
         >
           {(aria) => (
             <input
@@ -322,11 +325,20 @@ export function WorkloadLineFields({
               type="text"
               inputMode="decimal"
               autoComplete="off"
-              className={controlClassName}
+              className={`${controlClassName} pr-9`}
             />
           )}
         </FormField>
       </div>
     </fieldset>
+  );
+}
+
+/** Small heading that starts a row of related fields. Spans the whole grid. */
+function GroupLabel({ children }: { children: string }) {
+  return (
+    <p className="-mb-2 border-t border-zinc-100 pt-4 text-xs font-semibold tracking-wide text-zinc-500 uppercase first:border-t-0 first:pt-0 sm:col-span-2 lg:col-span-4">
+      {children}
+    </p>
   );
 }
