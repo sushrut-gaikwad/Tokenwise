@@ -44,6 +44,16 @@ export type NormaliseResult =
   | { ok: false; reason: "invalid_output" | "nothing_extracted"; detail: string };
 
 const MAX_NOTES = 5;
+
+/**
+ * A "long system prompt" can't fit in a few hundred tokens. If the description mentions one and
+ * the model still estimated a small input for a line whose input is mostly a repeated prefix, the
+ * estimate contradicts the description, so it is cleared for the user to fill in rather than
+ * passed on. The threshold is a deliberately low judgement call, not a measured value.
+ */
+export const LONG_PROMPT_MIN_INPUT_TOKENS = 1_000;
+const LONG_PROMPT_PATTERN = /\b(long|longer|large|huge|big|lengthy)\s+(system\s+)?(prompts?|instructions|context)\b/i;
+const LONG_PROMPT_PREFIX_SHARE = 50;
 const MAX_NOTE_LENGTH = 300;
 
 type Field<T> = { value: T | null; source: FieldSource };
@@ -150,6 +160,19 @@ export function normaliseExtraction(
       cacheablePrefixPercent: percentField(rawLine.cacheablePrefixPercent, notes, "repeated-prefix share"),
       batchablePercent: percentField(rawLine.batchablePercent, notes, "batchable share"),
     };
+
+    if (
+      LONG_PROMPT_PATTERN.test(context.description) &&
+      line.avgInputTokens.source === "inferred" &&
+      line.avgInputTokens.value !== null &&
+      line.avgInputTokens.value < LONG_PROMPT_MIN_INPUT_TOKENS &&
+      (line.cacheablePrefixPercent.value ?? 0) >= LONG_PROMPT_PREFIX_SHARE
+    ) {
+      line.avgInputTokens = unknown();
+      notes.push(
+        "Your description mentions a long prompt, but the AI estimated under 1,000 input tokens, so please enter your real input size.",
+      );
+    }
 
     // A line with nothing usable is dropped.
     const hasAnyValue = Object.values(line).some((f) => f.value !== null);

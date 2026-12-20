@@ -52,6 +52,19 @@ describe("system prompt", () => {
   it("lists every catalogue model it may name", () => {
     for (const model of TEST_MODELS) expect(prompt).toContain(model.modelId);
   });
+
+  // Live testing with the brief's own example read "a nightly job that tags 200k tickets" as
+  // 200,000 a month and "long system prompt" as 200 input tokens. These rules address both.
+  it("treats recurring-job counts as per run and converts them to per month, with a note", () => {
+    expect(prompt).toContain("is per run unless the description says it is per month or in total");
+    expect(prompt).toContain("nightly or daily × 30");
+    expect(prompt).toContain("Always add a note when you converted a per-run or per-day volume to per month");
+  });
+
+  it("counts the system prompt and the item processed in input, and never prices a long prompt in the hundreds", () => {
+    expect(prompt).toContain("the system prompt and shared instructions plus the item being processed");
+    expect(prompt).toContain("the input is at least 2,000 tokens; never estimate it in the hundreds");
+  });
 });
 
 describe("readIntakeConfig", () => {
