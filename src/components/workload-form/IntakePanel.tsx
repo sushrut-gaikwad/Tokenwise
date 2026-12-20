@@ -118,7 +118,7 @@ export function IntakePanel({ onExtracted }: IntakePanelProps) {
           {loading ? "Reading your description…" : "Fill in the form for me"}
         </button>
         <p id={ids.hint} className="text-xs text-zinc-500">
-          AI fills in the form for you to check. Text goes to Groq, so leave out secrets.
+          AI fills in the form for you to check.
         </p>
       </div>
 

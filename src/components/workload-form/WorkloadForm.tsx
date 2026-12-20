@@ -285,7 +285,7 @@ export function WorkloadForm({ modelOptions, onValidSubmit, ref }: WorkloadFormP
         ) : null}
         <button
           type="submit"
-          className="rounded-lg bg-teal-800 px-6 py-2.5 text-base font-semibold text-white shadow-sm transition-colors hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+          className="rounded-full bg-zinc-900 px-6 py-2.5 text-base font-semibold text-white shadow-sm transition-colors hover:bg-zinc-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900"
         >
           Calculate savings
         </button>

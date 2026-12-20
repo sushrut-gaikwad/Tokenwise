@@ -67,7 +67,10 @@ export function WorkloadInput({ modelOptions }: WorkloadInputProps) {
   return (
     <div className="space-y-12">
       <div className="space-y-12">
-        <IntakePanel onExtracted={(lines) => formRef.current?.loadExtractedLines(lines) ?? false} />
+        <div id="describe" className="scroll-mt-20">
+          <IntakePanel onExtracted={(lines) => formRef.current?.loadExtractedLines(lines) ?? false} />
+        </div>
+        <div id="workloads" className="scroll-mt-20">
         {isClient ? (
           <WorkloadForm ref={formRef} modelOptions={modelOptions} onValidSubmit={calculate} />
         ) : (
@@ -75,6 +78,7 @@ export function WorkloadInput({ modelOptions }: WorkloadInputProps) {
             <span className="sr-only">Loading the workload form…</span>
           </div>
         )}
+        </div>
       </div>
       <div aria-live="polite" aria-busy={state.kind === "loading"}>
         {state.kind === "loading" ? <p className="text-sm text-zinc-700">Calculating your results…</p> : null}
