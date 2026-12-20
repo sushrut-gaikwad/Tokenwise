@@ -265,7 +265,7 @@ Add GitHub Actions CI, run Lighthouse on the deployed
 site, and write the remaining required docs.
 
 ## Day 6 — 2026-12-20
-**Hours worked:** TODO(user)
+**Hours worked:** 4
 
 **Shipped today:** Deployed the app to Vercel at
 https://tokenwise-omega.vercel.app. Added GitHub Actions
@@ -281,7 +281,11 @@ plain-English box only appeared after its JavaScript ran
 rendered in one long task. I server-rendered the box and
 split the form, Zod and the results into separate chunks
 that load after the page appears. Locally the score went
-from 70–78 to 83–90.
+from 70–78 to 83–90. After deploying, three Lighthouse runs
+on the live site gave 78, 87 and 67 for Performance (still
+100 for the other categories); the spread comes from load
+on the machine running the test, so it needs confirming on
+PageSpeed Insights.
 
 Wrote the architecture overview (system diagram, data
 flow, stack, cost and latency bounds, scaling to 10,000
@@ -289,7 +293,8 @@ reports a day), the README deploy steps and five
 decisions, and drafts of GTM.md, UNIT_ECONOMICS.md,
 METRICS.md and LANDING_COPY.md. CUSTOMER_CONVERSATIONS.md
 holds public-discussion research because no interviews
-were completed in time.
+were completed in time. Pushed everything; the first CI
+run on GitHub passed.
 
 Assumptions recorded (the brief asks for flagship, mid
 and smallest per provider): DeepSeek and Groq each offer
@@ -298,11 +303,27 @@ mid-tier model in the catalogue (see PRICING_SOURCES.md).
 The database is Supabase Postgres, one of the backends the
 brief allows.
 
-**Learned:** TODO(user)
+**Learned:** A Lighthouse score can't be fixed by
+guessing. Removing the whole form from the page showed it
+cost about 600 ms of blocking time, and a CPU profile
+showed the time was React rendering the form in one
+uninterrupted task, not the size of the download. Moving
+the largest visible element into the server-rendered HTML
+mattered more than any bundle trimming. CI also needs
+generated files a fresh checkout doesn't have: the type
+check failed until it generated Next.js route types first.
 
 **Stuck on:** Saving reports on the live site returns an
 error (HTTP 500): the app reaches its database settings
-but the first query fails. TODO(user): cause once found
-in the Vercel logs.
+but the first query fails, so lead capture and share
+links don't work live yet. The cause needs the Vercel
+logs; the likely fix is the Supabase transaction pooler
+connection string plus running the migrations. Customer
+interviews: 0 of 3 completed.
 
-**Tomorrow:** TODO(user)
+**Tomorrow:** Fix the live database connection and test
+intake, email and a share link on the live site. Confirm
+the Performance score on PageSpeed Insights. Write
+RETRO.md, add screenshots and the demo video to the
+README, review the business documents, and submit before
+the deadline.
