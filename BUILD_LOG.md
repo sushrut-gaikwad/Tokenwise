@@ -264,9 +264,45 @@ the migrations and the share-page check on the live URL.
 Add GitHub Actions CI, run Lighthouse on the deployed
 site, and write the remaining required docs.
 
-## Day 6 — YYYY-MM-DD
-**Hours worked:** TODO
-**Shipped today:** TODO
-**Learned:** TODO
-**Stuck on:** TODO
-**Tomorrow:** TODO
+## Day 6 — 2026-12-20
+**Hours worked:** TODO(user)
+
+**Shipped today:** Deployed the app to Vercel at
+https://tokenwise-omega.vercel.app. Added GitHub Actions
+CI that runs lint, type check and tests on every push to
+main, after checking the same steps pass in a clean clone.
+Wrote TESTS.md listing all 141 tests.
+
+Lighthouse mobile on the live site scored 74 for
+Performance (Accessibility, Best Practices and SEO 100),
+below the required 85. Profiling showed two causes: the
+plain-English box only appeared after its JavaScript ran
+(about 3 s to the largest paint), and the whole form
+rendered in one long task. I server-rendered the box and
+split the form, Zod and the results into separate chunks
+that load after the page appears. Locally the score went
+from 70–78 to 83–90.
+
+Wrote the architecture overview (system diagram, data
+flow, stack, cost and latency bounds, scaling to 10,000
+reports a day), the README deploy steps and five
+decisions, and drafts of GTM.md, UNIT_ECONOMICS.md,
+METRICS.md and LANDING_COPY.md. CUSTOMER_CONVERSATIONS.md
+holds public-discussion research because no interviews
+were completed in time.
+
+Assumptions recorded (the brief asks for flagship, mid
+and smallest per provider): DeepSeek and Groq each offer
+only two priced production API models, so they have no
+mid-tier model in the catalogue (see PRICING_SOURCES.md).
+The database is Supabase Postgres, one of the backends the
+brief allows.
+
+**Learned:** TODO(user)
+
+**Stuck on:** Saving reports on the live site returns an
+error (HTTP 500): the app reaches its database settings
+but the first query fails. TODO(user): cause once found
+in the Vercel logs.
+
+**Tomorrow:** TODO(user)
