@@ -1,26 +1,165 @@
 # Architecture
 
-> Sections marked `TODO` are not written yet. They will describe what is actually built.
+TokenWise is one Next.js 16 app on Vercel. The browser never sees a secret, a price table or the
+cost formulas: it sends a workload and renders what the server returns. The cost engine is pure
+TypeScript with no AI in it; the LLM only turns a plain-English description into form fields.
 
 ## System diagram
 
-TODO: Mermaid diagram once intake, results, storage and email exist.
+```mermaid
+flowchart LR
+  subgraph Browser
+    Form[Workload form<br/>localStorage draft]
+    Intake[Plain-English box]
+    Results[Results dashboard]
+    Shared["/report/[id] page"]
+  end
+
+  subgraph Vercel["Next.js on Vercel (server only)"]
+    IntakeAPI["POST /api/intake"]
+    CalcAPI["POST /api/calculate"]
+    ReportsAPI["POST /api/reports<br/>GET /api/reports/[id]"]
+    LeadsAPI["POST /api/leads"]
+    Page["/report/[id]<br/>+ OG / X images"]
+    Engine["Cost engine (src/engine)<br/>pure, deterministic"]
+    Data[("Pricing catalogue<br/>+ quality tiers (JSON)")]
+  end
+
+  Groq["Groq<br/>openai/gpt-oss-20b"]
+  DB[("Supabase Postgres<br/>reports · leads · rate_limits · llm_daily_usage")]
+  Resend["Resend<br/>transactional email"]
+
+  Intake --> IntakeAPI
+  IntakeAPI -- "rate limit + budget reservation" --> DB
+  IntakeAPI -- "strict JSON schema, 1 try, 15 s" --> Groq
+  IntakeAPI -- "Zod-validated fields" --> Form
+  Form --> CalcAPI --> Engine
+  Engine --- Data
+  CalcAPI --> Results
+  Results -- "share / email" --> ReportsAPI
+  ReportsAPI -- "recompute" --> Engine
+  ReportsAPI --> DB
+  Results --> LeadsAPI --> DB
+  LeadsAPI --> Resend
+  Shared --> Page --> DB
+```
 
 ## Data flow: plain-English input → final report
 
-TODO: intake → review → engine → results → lead capture → shareable URL.
+1. **Describe.** The visitor types a description (max 2,000 characters) or fills the form
+   directly. The form draft is kept in `localStorage`, so a reload loses nothing.
+2. **Extract (AI, optional).** `POST /api/intake` checks length and shape, the per-IP hourly
+   limit, then reserves one request and the worst-case cost against the daily budget in a single
+   atomic SQL statement. Only then is Groq called once, with a strict JSON schema whose model ids
+   are limited to the catalogue. The reply is parsed and validated with Zod, then checked again:
+   a model is kept only if the description names it, and every field is marked stated, estimated
+   or unknown. Any failure (timeout, invalid JSON, schema mismatch, limits, no config) returns a
+   fallback with a message, and the manual form keeps working.
+3. **Review.** Extracted values fill the form with badges ("From your description", "Estimated by
+   AI. Please check", "Not in your description"). If any AI values are present, the visitor must
+   tick a review box before calculating. Editing a field clears its badge.
+4. **Calculate.** `POST /api/calculate` validates the workload with `WorkloadSchema` and runs
+   `optimiseWorkload` against the source-cited pricing catalogue and quality tiers. No AI, no
+   database. Levers are applied in a fixed order (model change or routing → caching → batch →
+   Meterline commitment), so the per-lever savings add up exactly to the total.
+5. **Show results.** The dashboard renders the engine's report as returned: headline numbers,
+   lever chart, a card per line with the reason and top three options, then sources, assumptions
+   and warnings. Savings over $1,000/month show the Meterline call; under $50/month or already
+   efficient say so and offer a price-drop signup.
+6. **Save and share.** Clicking share or asking for the email sends the workload to
+   `POST /api/reports`. The server removes free-text names, recomputes the results itself and
+   stores them with a random 128-bit id. `/report/[id]` renders that stored report on the server,
+   with a canonical URL, Open Graph and X card tags and a generated image of the savings.
+7. **Capture the lead.** `POST /api/leads` stores email, company, role and spend band in a private
+   table, then sends the report link through Resend and tells the visitor exactly what happened
+   to the email.
 
 ## Why this stack
 
-TODO.
+- **Next.js (App Router) + React, TypeScript strict.** One codebase for UI, API routes, the
+  shared page and its Open Graph images, with server-only code kept out of the client bundle
+  (`server-only` imports). Server rendering makes the shared page fast and readable by link
+  preview crawlers. Strict TypeScript with `noUncheckedIndexedAccess` matters most in the cost
+  engine, where a silent `undefined` would become a wrong dollar figure.
+- **Zod** at every trust boundary: form input, request bodies, LLM output, database rows and
+  environment variables. One schema gives both the runtime check and the type.
+- **A pure TypeScript cost engine** instead of anything AI-driven: same input, same output,
+  unit-testable, and every number traces to a cited price.
+- **Groq with `openai/gpt-oss-20b`** for intake: supports strict JSON-schema output, is fast and
+  cheap ($0.17 / $0.36 per 1M tokens, in the pricing catalogue), and has a free tier. Trade-offs
+  are in "Provider selection and trade-off" below.
+- **Supabase Postgres + Drizzle ORM.** Rate limits, the daily budget, reports and leads all need
+  one shared store with atomic updates across serverless instances; Postgres's
+  `INSERT … ON CONFLICT DO UPDATE … WHERE` gives that in one statement, so no Redis is needed.
+  Drizzle keeps the schema and migrations in TypeScript. Supabase was chosen after Neon didn't
+  work during setup; the code uses a standard driver (postgres.js), so any Postgres works.
+- **Resend** for transactional email: simple API, idempotency keys, free tier.
+- **Tailwind CSS v4**, no component library: the UI is small, and accessibility (labels, focus,
+  contrast) is easier to control by hand.
+- **Vitest + PGlite**: fast tests, and the database tests run the real migrations and SQL on an
+  in-memory Postgres with no account or secrets, so they also run in CI.
 
 ## Keeping LLM cost and latency bounded
 
-TODO.
+Only the intake calls an LLM. Everything that touches money is deterministic code.
+
+**Cost**
+
+- **Input cap:** descriptions over 2,000 characters are refused before anything else runs, and
+  request bodies over 16 KB are not parsed.
+- **Output cap:** `max_completion_tokens` 2,048 (configurable, at most 8,192), with low
+  reasoning effort.
+- **Worst case reserved before the call:** input is bounded by the UTF-8 byte length of the
+  prompt, description and schema plus 1,000 tokens (bytes ≥ tokens, so it can't be beaten with
+  non-ASCII text). With the current prompt that is at most 11,029 input tokens plus 2,048 output
+  tokens, about **$0.0026 per call** at Groq's list price. The reservation and the check against
+  the daily cap are one atomic statement, so concurrent requests can't overshoot it; after the
+  call the reservation is replaced by the actual cost.
+- **Daily cap:** `LLM_DAILY_SPEND_CAP_USD` must be below $5 (enforced when the config is read).
+  At $4.99 that is at least 1,910 calls a day in the worst case; real calls cost less, so more fit.
+- **Daily request ceiling** (`LLM_DAILY_REQUEST_LIMIT`) and a per-IP hourly limit (default 10).
+- **No retries, no fallback to a bigger model.** A timed-out call keeps its full reservation,
+  because it may still be billed.
+- **Fails closed:** if the database or any setting is missing, intake turns off and the manual
+  form is used.
+- What happens when the cap is hit: the visitor sees "The AI helper has reached today's usage limit"
+  and the manual form; calculation, saving and sharing are unaffected. Details and the limits of
+  these guarantees are in "What is and isn't guaranteed" below.
+
+**Latency**
+
+- One model call with a 15-second timeout (`LLM_TIMEOUT_MS`), no streaming, no retries.
+- Low reasoning effort and a small model keep typical calls short.
+- The client gives up after its own timeout and falls back to the form.
+- Calculation needs no LLM and no database: one pure function call on the server.
+- Saved reports are cached (`"use cache"`), since they never change, so the shared page, its
+  metadata and its images don't hit the database on every view.
 
 ## Handling 10,000 reports a day
 
-TODO.
+10,000 reports a day is about one every 9 seconds on average, so raw request volume is not the
+problem: the engine is a pure function and Vercel scales the routes. What would need to change:
+
+1. **The LLM budget, first.** At about $0.0026 worst case per intake call, a $5 cap allows
+   roughly 1,900 calls a day. If most of 10,000 visitors used the plain-English box, the cap would
+   be hit by midday. Options: raise the cap (it's a business decision: intake is the most
+   valuable step), use real usage instead of the worst case once measured, shorten the prompt
+   (the model list is most of it), cache identical descriptions, and move off Groq's free tier
+   to a paid plan with a known rate limit.
+2. **Database connections.** Keep using Supabase's transaction pooler; size the pool per
+   instance; add indexes for lead queries; prune old `rate_limits` rows with a scheduled job
+   (they are never deleted today).
+3. **Email.** Send emails from a queue (e.g. a `pending` lead picked up by a worker) instead of
+   inside the request, with retries using the existing idempotency key, and a Resend plan whose
+   daily quota covers the volume. Add unsubscribe and bounce handling.
+4. **Rate limiting.** Move from fixed hourly windows to sliding windows, and add a bot check on
+   the lead form if abuse appears.
+5. **Shared pages and images.** Already cached; at higher volume, also cache the generated images
+   at the CDN with long `Cache-Control`, since reports never change.
+6. **Observability.** Log counts and latencies (not content) for intake outcomes, budget use,
+   email outcomes and report views, with alerts when the daily budget passes 80%.
+7. **Pricing data.** A scheduled job to re-check provider pricing pages and flag changes, which
+   is also what price-drop alerts would need.
 
 ---
 

@@ -1,14 +1,13 @@
 # TokenWise
 
-> **Status:** Day 1 scaffold. The app is not built yet; every section marked `TODO` will be
-> filled in with real content as the work happens.
-
 TokenWise is a free tool for engineers and founders who pay for LLM APIs. Describe your workload
 (or type it in plain English), and it shows what you spend today, which cheaper models meet your
 quality bar, which pricing levers (caching, batch, routing, committed capacity) you are missing,
-and how much you could save each month and year.
+and how much you could save each month and year. It is built for engineers and founders whose API
+bill keeps growing while every request still goes to the model they picked at launch, and it
+doubles as a lead source for Meterline, which sells committed-use LLM capacity.
 
-**Live app:** TODO(user): deployed URL
+**Live app:** https://tokenwise-omega.vercel.app
 **Demo video:** TODO(user): link
 
 ## Screenshots
@@ -17,7 +16,7 @@ TODO(user): add 3+ screenshots once the UI exists.
 
 ## Quick start
 
-Requirements: Node.js 20+ and npm.
+Requirements: Node.js 22.12+ and npm.
 
 ```bash
 npm install
@@ -87,7 +86,17 @@ real driver against PGlite served over a local socket.
 
 ### Deploy
 
-TODO(user): Vercel project setup steps and env var configuration.
+The live app runs on Vercel, building from `main`.
+
+1. Create the database and apply the migrations (above).
+2. In Vercel, **Add New → Project** and import this repository. The Next.js preset needs no
+   changes (`npm run build`). Under **Settings → Build and Deployment**, use Node.js 22.x or newer.
+3. Add the environment variables (table above) for Production. The minimum for saving, sharing
+   and leads is `DATABASE_URL` (Supabase transaction pooler, port 6543), `RATE_LIMIT_SALT` and
+   `SITE_URL`. Add the Resend and Groq values to turn on email and AI intake.
+4. Deploy. Every push to `main` deploys again; redeploy after changing environment variables.
+5. Check a shared report on the live site:
+   `node scripts/verify-share.mjs https://<domain> <report-id>`.
 
 ## Project structure
 
@@ -102,14 +111,32 @@ src/
   lib/          small framework-free helpers
 ```
 
-See `CLAUDE.md` for layer rules and `ARCHITECTURE.md` (TODO) for the full design.
+See `CLAUDE.md` for layer rules, `ARCHITECTURE.md` for the design and `TESTS.md` for the tests.
 
 ## Decisions
 
-TODO(user): five real trade-offs, each with what was chosen, what was given up and why.
-
-1. TODO
-2. TODO
-3. TODO
-4. TODO
-5. TODO
+1. **The LLM only fills in the form; all money maths is deterministic code.** Intake turns a
+   description into workload fields, which the visitor reviews before anything is calculated.
+   Prices, savings and recommendations come from a pure TypeScript engine over a source-cited
+   catalogue. Given up: an AI that could "reason" about unusual workloads. Gained: the same input
+   always gives the same answer, every number traces to a pricing page, and the tool works with
+   the AI switched off.
+2. **Groq's `openai/gpt-oss-20b` for intake, not a frontier model.** Extracting fields from a
+   short description doesn't need a frontier model, and Groq's strict JSON-schema mode plus a
+   free tier keep cost and latency low. Given up: some extraction quality on messy descriptions.
+   Mitigated by validating every reply with Zod, keeping a model only if the description names
+   it, and marking every inferred value for review.
+3. **Postgres, not Redis, for rate limits and the daily budget.** Each guard is one atomic
+   `INSERT … ON CONFLICT DO UPDATE … WHERE` statement, and each call reserves its worst-case cost
+   before running, so concurrent requests can't overshoot the cap. Given up: Redis's lower latency
+   and sliding windows (limits use fixed hourly windows). Gained: one store for limits, budget,
+   reports and leads, testable on an in-memory Postgres.
+4. **Only recommend models with a sourced quality rating, and never sum strategies.** A model with
+   no public benchmark for a task type is never recommended for it, and model change and routing
+   are compared as alternatives rather than added. Given up: some cheaper options, and routing,
+   which can't beat a full switch while routed traffic must meet the same quality bar, so it
+   currently shows $0. Gained: savings an engineer managing an LLM budget can defend.
+5. **Strip workload names from saved reports.** Labels like "Acme support bot" can identify a
+   company, so they are removed before a report is stored or shared, and stripped again on every
+   read. Given up: shared reports show "Workload 1" instead of the names typed in. Gained: a
+   public link can't leak who the report is about, and leads stay in a separate private table.
