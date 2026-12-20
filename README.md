@@ -8,11 +8,38 @@ bill keeps growing while every request still goes to the model they picked at la
 doubles as a lead source for Meterline, which sells committed-use LLM capacity.
 
 **Live app:** https://tokenwise-omega.vercel.app
-**Demo video:** TODO(user): link
+**Demo video:** https://youtu.be/CL8mkWKvzYE
 
 ## Screenshots
 
-TODO(user): add 3+ screenshots once the UI exists.
+**Landing page:** what it does, which providers it covers, and where the numbers come from.
+
+![TokenWise landing page](docs/screenshots/1-home.png)
+
+**Plain-English intake:** describe the workload in your own words; AI fills in the form and says
+what it assumed.
+
+![Plain-English intake filling in the form](docs/screenshots/2-plain-english-intake.png)
+
+**Review before calculating:** every AI-filled value is marked "From your description",
+"AI estimate, please check" or "Not in your description".
+
+![AI-filled workload form with provenance badges](docs/screenshots/3-review-ai-filled-form.png)
+
+**Results:** current and optimised monthly spend, annual savings, and how much each lever
+contributes. Meterline's discount is shown separately as an assumption.
+
+![Results headline numbers and lever chart](docs/screenshots/4-results-headline-and-levers.png)
+
+**Recommendations:** per workload, a one-sentence reason and the top rated options with price,
+quality tier and trade-off.
+
+![Recommendation card with top rated options](docs/screenshots/5-recommendations-top-options.png)
+
+**Sources, email and sharing:** every price links to the provider's pricing page with the date it
+was checked; the report can be emailed or shared without personal details.
+
+![Pricing sources, email capture and share panel](docs/screenshots/6-sources-email-and-share.png)
 
 ## Quick start
 
