@@ -8,6 +8,7 @@ import {
 } from "@/engine/production-inputs";
 import { readJsonBody } from "@/app/_reports/request-body";
 import { resolveClientIp } from "@/server/client-ip";
+import { logServerError } from "@/server/log-error";
 import { readStorageConfig } from "@/server/config";
 import { createDbStores } from "@/server/db/postgres-stores";
 import { createReport } from "@/server/reports/service";
@@ -47,7 +48,8 @@ export async function POST(request: NextRequest) {
       clientIp: resolveClientIp(request.headers, process.env),
       now: new Date(),
     });
-  } catch {
+  } catch (error) {
+    logServerError("api/reports", error);
     // Database or provider error. Don't claim anything was or wasn't saved: we can't be sure.
     return json({ status: "error", message: "Something went wrong on our side. Please try again in a moment." }, 500);
   }

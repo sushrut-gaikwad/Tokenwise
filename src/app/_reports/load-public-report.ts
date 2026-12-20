@@ -3,6 +3,7 @@ import { cacheLife } from "next/cache";
 import { ReportIdSchema } from "@/domain";
 import { readStorageConfig } from "@/server/config";
 import { createDbStores } from "@/server/db/postgres-stores";
+import { logServerError } from "@/server/log-error";
 import { getPublicReport, type PublicReport } from "@/server/reports/service";
 
 export type LoadedReport =
@@ -26,7 +27,13 @@ export async function loadPublicReport(id: string): Promise<LoadedReport> {
     cacheLife("seconds");
     return { status: "unavailable" };
   }
-  const report = await getPublicReport(id, createDbStores(storage.config.DATABASE_URL).reports);
+  let report;
+  try {
+    report = await getPublicReport(id, createDbStores(storage.config.DATABASE_URL).reports);
+  } catch (error) {
+    logServerError("report/load", error);
+    throw error;
+  }
   if (!report) {
     cacheLife("minutes");
     return { status: "not_found" };

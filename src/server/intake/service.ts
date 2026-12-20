@@ -7,6 +7,7 @@ import {
 } from "@/domain";
 import type { IntakeConfigResult } from "../config";
 import type { GuardStore } from "../guard-store";
+import { logServerError } from "../log-error";
 import { consumeClientRateLimit } from "../request-guard";
 import { actualCostUsd, inputTokenUpperBound, worstCaseCostUsd, type TokenPricing } from "./cost-bound";
 import { normaliseExtraction } from "./normalise";
@@ -117,7 +118,8 @@ export async function runIntake(body: unknown, deps: IntakeDeps): Promise<Intake
       capUsd: config.LLM_DAILY_SPEND_CAP_USD,
     });
     if (reservation !== "ok") return fallback("budget_exhausted");
-  } catch {
+  } catch (error) {
+    logServerError("intake/guards", error);
     return fallback("unavailable");
   }
 

@@ -2,6 +2,7 @@ import "server-only";
 import { NextResponse, type NextRequest } from "next/server";
 import { readJsonBody } from "@/app/_reports/request-body";
 import { resolveClientIp } from "@/server/client-ip";
+import { logServerError } from "@/server/log-error";
 import { readEmailConfig, readStorageConfig } from "@/server/config";
 import { createDbStores } from "@/server/db/postgres-stores";
 import { createResendSender } from "@/server/email/resend-sender";
@@ -35,7 +36,8 @@ export async function POST(request: NextRequest) {
       clientIp: resolveClientIp(request.headers, process.env),
       now: new Date(),
     });
-  } catch {
+  } catch (error) {
+    logServerError("api/leads", error);
     // Database or provider error. Don't claim anything was or wasn't saved: we can't be sure.
     return json({ status: "error", message: "Something went wrong on our side. Please try again in a moment." }, 500);
   }
