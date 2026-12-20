@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type FormEvent, type Ref } from "react";
 import { useFieldArray, useForm, useWatch, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { WORKLOAD_LIMITS, type IntakeFieldName, type IntakeLine, type Workload } from "@/domain";
@@ -11,7 +11,6 @@ import {
   type WorkloadFormValues,
 } from "./form-schema";
 import { hasAiFilledValues, intakeLinesToFormValues } from "./intake-to-form";
-import { IntakePanel } from "./IntakePanel";
 import type { ModelOption } from "./model-options";
 import { loadWorkloadDraft, saveWorkloadDraft, type DraftRestoreStatus } from "./storage";
 import { fieldDomId, WorkloadLineFields } from "./WorkloadLineFields";
@@ -70,13 +69,20 @@ export interface WorkloadFormProps {
   modelOptions: readonly ModelOption[];
   /** Called only with a workload that passed full validation against `WorkloadSchema`. */
   onValidSubmit: (workload: Workload) => void;
+  /** Lets the plain-English panel (rendered outside this form) load extracted lines. */
+  ref?: Ref<WorkloadFormHandle>;
+}
+
+export interface WorkloadFormHandle {
+  /** Loads AI-extracted lines into the form. Returns false if the user keeps their entries. */
+  loadExtractedLines: (lines: IntakeLine[]) => boolean;
 }
 
 /**
  * Manual workload input. Must be rendered on the client only (it reads localStorage for its
- * initial values); see `ClientOnlyWorkloadForm`.
+ * initial values); `WorkloadInput` mounts it after hydration.
  */
-export function WorkloadForm({ modelOptions, onValidSubmit }: WorkloadFormProps) {
+export function WorkloadForm({ modelOptions, onValidSubmit, ref }: WorkloadFormProps) {
   const [initial] = useState(() => loadWorkloadDraft(modelOptions));
   const [restoreMessage, setRestoreMessage] = useState(RESTORE_MESSAGES[initial.status]);
   const schema = useMemo(() => createWorkloadFormSchema(modelOptions), [modelOptions]);
@@ -123,6 +129,7 @@ export function WorkloadForm({ modelOptions, onValidSubmit }: WorkloadFormProps)
     setRestoreMessage(undefined);
     return true;
   };
+  useImperativeHandle(ref, () => ({ loadExtractedLines }));
 
   // Persist every change (debounced). Storage failures are swallowed inside saveWorkloadDraft.
   useEffect(() => {
@@ -157,7 +164,6 @@ export function WorkloadForm({ modelOptions, onValidSubmit }: WorkloadFormProps)
 
   return (
     <div className="space-y-8">
-    <IntakePanel onExtracted={loadExtractedLines} />
     <form onSubmit={onSubmit} noValidate aria-describedby="workload-form-intro" className="space-y-6">
       <p id="workload-form-intro" className="text-sm text-zinc-700">
         Add one workload per distinct use of an LLM. All fields are required unless marked optional.

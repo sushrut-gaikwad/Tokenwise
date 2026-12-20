@@ -1,12 +1,9 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import {
-  INTAKE_FALLBACK_MESSAGES,
-  INTAKE_MAX_DESCRIPTION_CHARS,
-  IntakeResponseSchema,
-  type IntakeLine,
-} from "@/domain";
+import type { IntakeLine } from "@/domain";
+// Zod-free constants: this panel is server-rendered and part of the page's first JavaScript.
+import { INTAKE_FALLBACK_MESSAGES, INTAKE_MAX_DESCRIPTION_CHARS } from "@/domain/intake-messages";
 
 /** Client-side ceiling; the server has its own, shorter, model timeout. */
 const CLIENT_TIMEOUT_MS = 30_000;
@@ -50,7 +47,12 @@ export function IntakePanel({ onExtracted }: IntakePanelProps) {
         body: JSON.stringify({ description }),
         signal: controller.signal,
       });
-      const parsed = IntakeResponseSchema.safeParse(await response.json().catch(() => null));
+      // The response schema (and Zod) load only when someone uses the panel.
+      const [{ IntakeResponseSchema }, body] = await Promise.all([
+        import("@/domain/intake"),
+        response.json().catch(() => null) as Promise<unknown>,
+      ]);
+      const parsed = IntakeResponseSchema.safeParse(body);
       if (!parsed.success) {
         setState({ kind: "fallback", message: INTAKE_FALLBACK_MESSAGES.invalid_output });
       } else if (parsed.data.status === "fallback") {
